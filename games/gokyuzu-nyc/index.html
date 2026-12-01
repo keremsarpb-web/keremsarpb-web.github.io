@@ -1,0 +1,134 @@
+<!doctype html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Gökyüzü NYC – KSB Games</title>
+<link rel="icon" href="../../favicon.svg">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Rajdhani:wght@500;600;700&family=Inter:wght@400;600&display=swap" rel="stylesheet">
+<script type="importmap">
+{ "imports": {
+  "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js",
+  "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"
+} }
+</script>
+<script src="https://cdn.jsdelivr.net/npm/peerjs@1.5.4/dist/peerjs.min.js"></script>
+<style>
+  :root { --bg:#071018; --panel:rgba(10,20,30,.82); --line:rgba(140,200,255,.25); --fg:#e6f0f8; --dim:#8ea3b5; --acc:#4fc3ff; --ok:#7dff9a; --warn:#ffb347; --bad:#ff5a5a; }
+  * { box-sizing:border-box; }
+  html,body { margin:0; height:100%; overflow:hidden; background:var(--bg); color:var(--fg); font-family:'Inter',system-ui,sans-serif; }
+  canvas#c { position:fixed; inset:0; width:100%; height:100%; display:block; }
+  #hud { position:fixed; inset:0; width:100%; height:100%; pointer-events:none; }
+  .screen { position:fixed; inset:0; display:flex; align-items:center; justify-content:center; padding:16px; overflow:auto; }
+  .hidden { display:none !important; }
+  #menu { background:radial-gradient(ellipse at 30% 20%, rgba(30,70,110,.55), rgba(5,10,18,.92)), url('../../thumbs/gokyuzu-nyc.jpg') center/cover; }
+  .card { width:min(1080px,100%); background:var(--panel); border:1px solid var(--line); border-radius:18px; padding:24px; backdrop-filter:blur(8px); box-shadow:0 30px 80px rgba(0,0,0,.5); }
+  h1 { font-family:'Rajdhani',sans-serif; font-weight:700; font-size:clamp(34px,6vw,62px); letter-spacing:3px; margin:0; line-height:1; }
+  h1 span { color:var(--acc); }
+  .sub { color:var(--dim); margin:6px 0 18px; }
+  .back { color:var(--dim); text-decoration:none; font-size:13px; display:inline-block; margin-bottom:10px; }
+  .back:hover { color:var(--acc); }
+  .row { display:flex; gap:12px; flex-wrap:wrap; align-items:center; margin:10px 0; }
+  label.f { font-size:12px; color:var(--dim); text-transform:uppercase; letter-spacing:1px; display:block; margin-bottom:4px; }
+  input, select { background:rgba(255,255,255,.06); color:var(--fg); border:1px solid var(--line); border-radius:10px; padding:10px 12px; font:inherit; }
+  select option { background:#0d1824; }
+  .planes { display:grid; grid-template-columns:repeat(auto-fill,minmax(190px,1fr)); gap:10px; margin:8px 0 14px; }
+  .plane { border:1px solid var(--line); border-radius:12px; padding:12px; cursor:pointer; background:rgba(255,255,255,.03); transition:.15s; }
+  .plane:hover { border-color:var(--acc); }
+  .plane.sel { border-color:var(--acc); background:rgba(79,195,255,.12); box-shadow:0 0 0 1px var(--acc) inset; }
+  .plane b { font-family:'Rajdhani',sans-serif; font-size:19px; display:block; }
+  .plane small { color:var(--dim); font-size:12px; display:block; margin-top:2px; }
+  .plane .st { font-size:11px; color:#b8c8d6; margin-top:6px; line-height:1.45; }
+  button { font-family:'Rajdhani',sans-serif; font-weight:700; letter-spacing:1px; font-size:18px; border:0; border-radius:12px; padding:12px 20px; cursor:pointer; color:#04121c; background:var(--acc); }
+  button.sec { background:rgba(255,255,255,.1); color:var(--fg); border:1px solid var(--line); }
+  button:hover { filter:brightness(1.12); }
+  .cols { display:grid; grid-template-columns:1fr 1fr; gap:18px; }
+  @media (max-width:760px) { .cols { grid-template-columns:1fr; } }
+  .keys { font-size:12.5px; color:var(--dim); line-height:1.75; }
+  kbd { background:rgba(255,255,255,.1); border:1px solid var(--line); border-radius:5px; padding:1px 6px; font-size:11.5px; color:var(--fg); }
+  #netmsg { min-height:20px; font-size:13px; color:var(--warn); }
+  .credit { font-size:11px; color:#6f8496; margin-top:12px; }
+  #loading { background:rgba(4,8,14,.94); flex-direction:column; gap:14px; font-family:'Rajdhani',sans-serif; font-size:22px; letter-spacing:2px; }
+  .bar { width:min(420px,80vw); height:6px; background:rgba(255,255,255,.1); border-radius:3px; overflow:hidden; }
+  .bar i { display:block; height:100%; width:0; background:var(--acc); transition:width .2s; }
+  #crash { background:rgba(40,0,0,.35); flex-direction:column; text-align:center; pointer-events:none; }
+  #crash h2 { font-family:'Rajdhani',sans-serif; font-size:clamp(34px,6vw,64px); margin:0; color:var(--bad); letter-spacing:3px; }
+  #crash p { font-size:18px; margin:8px 0; }
+  #feed { position:fixed; top:12px; right:12px; text-align:right; font-size:13.5px; pointer-events:none; }
+  #feed div { background:rgba(0,0,0,.45); padding:4px 10px; border-radius:6px; margin-bottom:4px; }
+  #chatlog { position:fixed; left:12px; bottom:190px; width:min(420px,60vw); font-size:13.5px; pointer-events:none; }
+  #chatlog div { background:rgba(0,0,0,.4); padding:3px 8px; border-radius:6px; margin-top:3px; }
+  #chatin { position:fixed; left:12px; bottom:150px; width:min(420px,70vw); }
+  #scores { background:rgba(0,0,0,.35); pointer-events:none; }
+  #scores table { background:var(--panel); border:1px solid var(--line); border-radius:12px; padding:14px 20px; border-spacing:14px 6px; font-size:15px; }
+  #scores th { color:var(--dim); font-weight:600; text-align:left; }
+  #topbtns { position:fixed; top:12px; left:50%; transform:translateX(-50%); display:flex; gap:8px; }
+  #topbtns button { font-size:14px; padding:7px 12px; }
+  #roomtag { position:fixed; top:12px; left:12px; font-family:'Rajdhani',sans-serif; font-size:16px; background:rgba(0,0,0,.45); padding:5px 10px; border-radius:8px; }
+  #help { background:rgba(0,0,0,.5); }
+  #VRButton { position:static !important; transform:none !important; left:auto !important; bottom:auto !important; width:auto !important; padding:7px 12px !important; font:700 14px 'Rajdhani',sans-serif !important; border-radius:12px !important; }
+</style>
+</head>
+<body>
+<canvas id="c"></canvas>
+<canvas id="hud"></canvas>
+
+<section id="loading" class="screen"><div id="loadtxt">NEW YORK OLUŞTURULUYOR…</div><div class="bar"><i id="loadbar"></i></div></section>
+
+<section id="menu" class="screen hidden">
+  <div class="card">
+    <a class="back" href="../gokyuzu-nyc.html">&larr; KSB Games</a>
+    <h1>GÖKYÜZÜ <span>NYC</span></h1>
+    <div class="sub">New York üzerinde gerçekçi uçuş · 7 hava aracı · 200 km harita · bombalar ve yıkılabilir şehir · online · VR</div>
+    <div class="cols">
+      <div>
+        <label class="f">Hava aracı</label>
+        <div class="planes" id="planes"></div>
+      </div>
+      <div>
+        <div class="row" style="margin-top:0">
+          <div style="flex:1 1 180px"><label class="f">Pilot adı</label><input id="pname" maxlength="16" style="width:100%"></div>
+          <div style="flex:1 1 180px"><label class="f">Saat</label>
+            <select id="tod" style="width:100%"><option value="noon">Öğle</option><option value="morning">Sabah</option><option value="sunset">Gün batımı</option><option value="night">Gece (şehir ışıkları)</option></select></div>
+        </div>
+        <label class="f">Başlangıç yeri</label>
+        <select id="spawn" style="width:100%"></select>
+        <div class="row">
+          <div style="flex:1"><label class="f">Grafik</label><select id="gfx" style="width:100%"><option value="high">Yüksek</option><option value="mid" selected>Orta</option><option value="low">Düşük</option></select></div>
+          <div style="flex:1"><label class="f">Bulutlar</label><select id="clouds" style="width:100%"><option value="1">Parçalı</option><option value="2">Çok bulutlu</option><option value="0">Açık</option></select></div>
+        </div>
+        <div class="row" style="margin-top:16px">
+          <button id="solo">TEK BAŞINA UÇ</button>
+          <button id="host" class="sec">ODA KUR</button>
+        </div>
+        <div class="row">
+          <input id="code" placeholder="ODA KODU" maxlength="5" style="width:130px;text-transform:uppercase;letter-spacing:3px">
+          <button id="join" class="sec">KATIL</button>
+        </div>
+        <div id="netmsg"></div>
+        <div class="keys">
+          <kbd>W</kbd><kbd>S</kbd> burun aşağı / yukarı · <kbd>A</kbd><kbd>D</kbd> yatış · <kbd>Q</kbd><kbd>E</kbd> dümen<br>
+          <kbd>Shift</kbd> gaz artır · <kbd>Z</kbd> gaz azalt · <kbd>1</kbd>–<kbd>0</kbd> gaz %10–100<br>
+          <kbd>G</kbd> iniş takımı · <kbd>F</kbd> flap · <kbd>B</kbd> fren / hava freni · <kbd>C</kbd> kamera<br>
+          <kbd>Boşluk</kbd> top · <kbd>V</kbd> füze · <kbd>N</kbd> bomba · <kbd>L</kbd> isot fişeği · <kbd>T</kbd> sohbet · <kbd>Tab</kbd> skor · <kbd>Enter</kbd> yeniden doğ · <kbd>Esc</kbd> menü<br>
+          Kumanda ve VR kontrolcüleri desteklenir. VR için oyunda üstteki <b>VR'A GİR</b> düğmesine bas.
+        </div>
+      </div>
+    </div>
+    <div class="credit">Uçak modelleri: amvlab/aircraft-models (CC BY 4.0) · FlightAirMap 3D models · F-16 modeli oyun içinde üretildi. Harita gerçek kıyı çizgilerine ve simge yapılara göre yaklaşık çizildi.</div>
+  </div>
+</section>
+
+<section id="crash" class="screen hidden"><h2>DÜŞTÜN</h2><p id="crashwhy"></p><p style="color:var(--dim)">Yeniden doğmak için <kbd>Enter</kbd> · menü için <kbd>Esc</kbd></p></section>
+<section id="scores" class="screen hidden"><table id="scoretable"></table></section>
+<section id="help" class="screen hidden"><div class="card" style="max-width:560px" id="helpcard"></div></section>
+<div id="feed"></div>
+<div id="chatlog"></div>
+<input id="chatin" class="hidden" maxlength="140" placeholder="Mesaj yaz, Enter ile gönder">
+<div id="roomtag" class="hidden"></div>
+<div id="topbtns" class="hidden"></div>
+
+<script type="module" src="js/main.js"></script>
+</body>
+</html>

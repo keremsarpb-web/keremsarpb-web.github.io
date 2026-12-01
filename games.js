@@ -1,6 +1,11 @@
 // KSB Games oyun listesi: ana sayfa (index.html) ve kaydırmalı akış (kaydir.html) bu listeyi okur.
 // genre: aksiyon | korku | rahat | bulmaca · fit: 'land' = yatay ekran için yapılmış (masaüstünde geniş çerçeve)
 window.KSB_GAMES = [
+  { id: 'gokyuzu-nyc', title: 'Gökyüzü NYC', genre: 'aksiyon', label: 'Uçuş simülatörü · Online · VR', plat: ['Tarayıcı', 'Kumanda', 'VR'], fit: 'land',
+    pitch: 'New York üzerinde gerçekçi uçuş: F-16, Cessna, SR22, A320, Boeing 787, dev A380 ve EC135 helikopter. JFK pistinden kalk, Manhattan gökdelenlerinin arasından geç, Özgürlük Heykeli’nin etrafında dön. 200 km’lik harita, gerçek uçuş fiziği, her şeye çarpışma. F-16 ile bomba bırak: dev patlamalar binaları, kuleleri ve köprüleri yıkar. Oda koduyla arkadaşlarınla online uç ya da VR gözlükle kokpite gir.',
+    keys: [['W / S', 'burun'], ['A / D', 'yatış'], ['Shift / Z', 'gaz'], ['G', 'takım'], ['F', 'flap'], ['Boşluk', 'top'], ['N', 'bomba'], ['C', 'kamera']],
+    note: 'Online için ODA KUR, arkadaşların kodu yazıp KATIL’a bassın. VR için oyunu gözlüğün tarayıcısında aç ve VR’A GİR’e bas.',
+    web: true },
   { id: 'pastel-mech', title: 'Pastel Mech Atölyesi', genre: 'aksiyon', label: 'Maket mech · Online', plat: ['Tarayıcı', 'Windows', 'Mac'], fit: 'land',
     pitch: 'Maket kitini plastik çerçeveden kopar, parçaları tık diye birleştir, pastel renklere boya. Sonra kokpite gir: botlarla antrenman yap ya da oda koduyla arkadaşlarınla savaş. Jet çantayla uç, kanatla süzül, baloncuk topuyla vur.',
     keys: [['WASD', 'yürü'], ['Fare', 'nişan'], ['Sol / Sağ tık', 'iki kolun silahı'], ['Boşluk', 'zıpla · uç'], ['V', 'kokpit görüşü']],
