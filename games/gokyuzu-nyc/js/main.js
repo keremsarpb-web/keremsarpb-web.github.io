@@ -5,6 +5,9 @@ import { VRButton } from 'three/addons/webxr/VRButton.js';
 import { buildWorld, cityUniforms, HALF, LAND_Y, LANDMARK_LABELS } from './nyc.js';
 import { TYPES, loadModel, Flight, vStall, density } from './aircraft.js';
 import { Particles, makeClouds, fogUniforms, Audio } from './fx.js';
+import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
+import { applyLivery, updateLivery, PRESETS, PATTERNS, SMOKE } from './livery.js';
+import { CATS } from './fleet.js';
 
 const $ = (id) => document.getElementById(id);
 const D2R = Math.PI / 180;
@@ -83,22 +86,101 @@ function setTime(key) {
 }
 function tintClouds(rgb) { const a = clouds.col.array; for (let i = 0; i < clouds.n; i++) { const base = clouds._base ? clouds._base[i] : (a[i * 4]); } if (!clouds._base) { clouds._base = []; for (let i = 0; i < clouds.n; i++) clouds._base.push(a[i * 4]); } for (let i = 0; i < clouds.n; i++) { const b = clouds._base[i]; a[i * 4] = b * rgb[0]; a[i * 4 + 1] = b * rgb[1]; a[i * 4 + 2] = b * rgb[2]; } clouds.col.needsUpdate = true; }
 
-// ---------------- Menü ----------------
-let selType = localStorage.getItem('gnyc-type') || 'c182';
+// ---------------- Menü ve hangar ----------------
+let selType = TYPES[localStorage.getItem('gnyc-type')] ? localStorage.getItem('gnyc-type') : 'c182';
+let selCat = TYPES[selType].cat;
+const custom = (() => { try { return JSON.parse(localStorage.getItem('gnyc-custom') || '{}'); } catch (e) { return {}; } })();
+const saveCustom = () => { try { localStorage.setItem('gnyc-custom', JSON.stringify(custom)); } catch (e) {} };
+const cfg = (k) => custom[k] || (custom[k] = { lv: null, load: 'karma', smoke: '#ffffff' });
+const liveryOf = (k) => cfg(k).lv || TYPES[k].lv;
+function loadoutOf(T, mode) {
+  const p = T.pyl || 0;
+  if (!p) return { m: T.missiles || 0, b: T.bay || 0, nM: 0, nB: 0 };
+  const m = mode === 'hava' ? p : mode === 'kara' ? Math.min(2, p) : Math.ceil(p / 2);
+  return { m, b: p - m, nM: m, nB: p - m };
+}
+function setStores(o, nM, msl, nB, bombs) {
+  if (!o) return;
+  o.traverse((c) => { const r = /^pyl_([mb])_(\d+)$/.exec(c.name); if (!r) return; const i = +r[2];
+    c.visible = r[1] === 'm' ? i < nM && i < msl : i >= nM && i < nM + nB && i - nM < bombs; });
+}
+function engTxt(T) {
+  if (T.kind === 'heli') return 'turboşaft';
+  if (T.kind === 'prop') return `${Math.round(T.power / 0.8 / 745.7).toLocaleString('tr-TR')} hp`;
+  return `${Math.round((T.ab || T.thrust) / 1000)} kN${T.ab ? ' (art yakıcı)' : ''}`;
+}
+let searchTxt = '';
 function fillMenu() {
+  const all = Object.values(TYPES);
+  $('tabs').innerHTML = CATS.map(([c, n]) => `<button class="tab${c === selCat ? ' on' : ''}" data-cat="${c}">${n} <span>${all.filter((t) => t.cat === c).length}</span></button>`).join('');
+  $('tabs').querySelectorAll('.tab').forEach((b) => { b.onclick = () => { selCat = b.dataset.cat; searchTxt = ''; $('search').value = ''; fillMenu(); }; });
   const box = $('planes'); box.innerHTML = '';
-  for (const k in TYPES) {
-    const T = TYPES[k], d = document.createElement('div'); d.className = 'plane' + (k === selType ? ' sel' : '');
+  const q = searchTxt.toLocaleLowerCase('tr');
+  for (const T of all) {
+    if (q ? !(T.name + ' ' + T.tag).toLocaleLowerCase('tr').includes(q) : T.cat !== selCat) continue;
+    const d = document.createElement('div'); d.className = 'plane' + (T.id === selType ? ' sel' : '');
     const vs = T.S ? Math.round(vStall(T) * KT) : 0;
-    const eng = T.kind === 'jet' ? `${Math.round((T.ab || T.thrust) / 1000)} kN itki` : T.kind === 'prop' ? `${Math.round(T.power / 0.8 / 745.7)} hp motor` : '2 türbin motoru';
-    d.innerHTML = `<b>${T.name}</b><small>${T.tag}</small><div class="st">${(T.mass / 1000).toLocaleString('tr-TR')} t · ${eng}<br>${T.len} m boy · ${T.span} m ${T.kind === 'heli' ? 'rotor' : 'kanat'}${vs ? ` · stall ${vs} kt` : ''}</div>`;
-    d.onclick = () => { selType = k; localStorage.setItem('gnyc-type', k); fillMenu(); };
+    const badge = T.cat === 'savas' && !T.url ? '' : '<span class="badge">3D model</span>';
+    d.innerHTML = `<b>${T.name}</b>${badge}<small>${T.tag}</small><div class="st">${(T.mass / 1000).toLocaleString('tr-TR')} t · ${engTxt(T)}${vs ? ` · stall ${vs} kt` : ''}</div>`;
+    d.onclick = () => { selType = T.id; localStorage.setItem('gnyc-type', T.id); selCat = T.cat; fillMenu(); };
     box.appendChild(d);
   }
-  const sp = $('spawn'), cur = sp.value || localStorage.getItem('gnyc-spawn') || (selType === 'ec135' ? 'heliport' : 'JFK31L');
+  const sp = $('spawn'), cur = sp.value || localStorage.getItem('gnyc-spawn') || 'JFK31L';
   sp.innerHTML = world.spawns.map((s) => `<option value="${s.id}">${s.label}</option>`).join(''); sp.value = cur; if (!sp.value) sp.selectedIndex = 0;
   $('pname').value = $('pname').value || localStorage.getItem('gnyc-name') || 'Pilot' + Math.floor(Math.random() * 900 + 100);
   $('tod').value = localStorage.getItem('gnyc-tod') || $('tod').value;
+  fillCustom();
+}
+$('search').addEventListener('input', () => { searchTxt = $('search').value.trim(); fillMenu(); $('search').focus(); });
+function fillCustom() {
+  const T = TYPES[selType], c = cfg(selType), lv = liveryOf(selType);
+  $('cname').textContent = T.name;
+  const pi = PRESETS.findIndex((p) => p[1] && c.lv && p[1].join() === c.lv.join());
+  $('preset').innerHTML = PRESETS.map(([n], i) => `<option value="${i}">${n}</option>`).join('') + (c.lv && pi < 0 ? '<option value="-1">Özel</option>' : '');
+  $('preset').value = c.lv ? String(pi) : '0';
+  $('pattern').innerHTML = PATTERNS.filter((p) => !(p[0] === 'orig' && !T.url)).map(([v, n]) => `<option value="${v}">${n}</option>`).join('');
+  $('pattern').value = lv[0] === 'orig' && !T.url ? 'iki' : lv[0];
+  const cols = lv[0] === 'orig' ? ['#d0d4d8', '#8d969e', '#4a5056'] : [lv[1], lv[2] || lv[1], lv[3] || lv[2] || lv[1]];
+  ['c1', 'c2', 'c3'].forEach((id, i) => { $(id).value = cols[i]; });
+  $('loadbox').style.visibility = T.pyl ? 'visible' : 'hidden'; $('load').value = c.load;
+  $('smoke').innerHTML = SMOKE.map(([v, n]) => `<option value="${v}">${n}</option>`).join(''); $('smoke').value = c.smoke;
+  const L = loadoutOf(T, c.load), wpn = [];
+  if (T.guns) wpn.push(`top (${T.ammo || 511} mermi)`); if (L.m) wpn.push(`${L.m} füze`); if (L.b) wpn.push(`${L.b} bomba`);
+  $('cinfo').innerHTML = `<b>${T.len} m</b> boy · <b>${T.span} m</b> ${T.kind === 'heli' ? 'rotor' : 'kanat'} · <b>${(T.mass / 1000).toLocaleString('tr-TR')} t</b> · ${engTxt(T)}<br>`
+    + (T.maxG ? `G sınırı <b>${T.maxG}</b> · ` : '') + `azami hız ~<b>${Math.round(T.vne * KT)} kt</b>${wpn.length ? '<br>Silahlar: <b>' + wpn.join(', ') + '</b>' : ''}<br><span style="opacity:.7">Model: ${T.credit}</span>`;
+  updatePreview();
+}
+$('preset').onchange = () => { const p = PRESETS[+$('preset').value]; if (!p) return; cfg(selType).lv = p[1] ? [...p[1]] : null; saveCustom(); fillCustom(); };
+$('pattern').onchange = () => { const lv = [...liveryOf(selType)]; lv[0] = $('pattern').value; lv[1] = $('c1').value; lv[2] = $('c2').value; lv[3] = $('c3').value; cfg(selType).lv = lv; saveCustom(); fillCustom(); };
+['c1', 'c2', 'c3'].forEach((id) => { $(id).oninput = () => { const lv = [...liveryOf(selType)]; if (lv[0] === 'orig') lv[0] = 'duz'; lv[1] = $('c1').value; lv[2] = $('c2').value; lv[3] = $('c3').value; cfg(selType).lv = lv; saveCustom(); $('pattern').value = lv[0]; updatePreview(); }; });
+$('load').onchange = () => { cfg(selType).load = $('load').value; saveCustom(); fillCustom(); };
+$('smoke').onchange = () => { cfg(selType).smoke = $('smoke').value; saveCustom(); };
+
+// 3D hangar önizlemesi
+const prevR = new THREE.WebGLRenderer({ canvas: $('prev'), antialias: true, alpha: true });
+prevR.toneMapping = THREE.ACESFilmicToneMapping; prevR.toneMappingExposure = 0.9; prevR.setPixelRatio(Math.min(devicePixelRatio, 2));
+const prevScene = new THREE.Scene();
+prevScene.environment = new THREE.PMREMGenerator(prevR).fromScene(new RoomEnvironment(), 0.04).texture;
+const prevLight = new THREE.DirectionalLight(0xffffff, 2.2); prevLight.position.set(3, 5, 2); prevScene.add(prevLight);
+const prevCam = new THREE.PerspectiveCamera(32, 2, 0.1, 3000);
+let prevObj = null, prevKey = null, prevSeq = 0;
+function updatePreview() {
+  const k = selType, T = TYPES[k], L = loadoutOf(T, cfg(k).load);
+  if (prevKey !== k) {
+    prevKey = k; const seq = ++prevSeq; if (prevObj) prevScene.remove(prevObj); prevObj = null; $('prevmsg').textContent = 'Model yükleniyor…';
+    loadModel(k).then((o) => {
+      if (seq !== prevSeq) return; prevObj = o; prevScene.add(o); $('prevmsg').textContent = '';
+      const d = Math.max(T.len, T.mspan || T.span) * 1.35; prevCam.position.set(d * 0.75, d * 0.32, -d * 0.6); prevCam.lookAt(0, 0, 0);
+      applyLivery(o, liveryOf(k), T); setStores(o, L.nM, L.m, L.nB, L.b); animateModel(o, k, 0.5, true, 0);
+    });
+  } else if (prevObj) { applyLivery(prevObj, liveryOf(k), T); setStores(prevObj, L.nM, L.m, L.nB, L.b); }
+}
+function renderPreview(dt) {
+  if (!prevObj || $('menu').classList.contains('hidden')) return;
+  const c = $('prev'), w = c.clientWidth, h = c.clientHeight;
+  if (w && (c.width !== Math.floor(w * prevR.getPixelRatio()) || c.height !== Math.floor(h * prevR.getPixelRatio()))) { prevR.setSize(w, h, false); prevCam.aspect = w / h; prevCam.updateProjectionMatrix(); }
+  prevObj.rotation.y += dt * 0.35; animateModel(prevObj, prevKey, 0.6, true, dt); prevObj.updateMatrixWorld(); updateLivery(prevObj);
+  prevR.render(prevScene, prevCam);
 }
 $('tod').onchange = () => { localStorage.setItem('gnyc-tod', $('tod').value); setTime($('tod').value); };
 $('spawn').onchange = () => localStorage.setItem('gnyc-spawn', $('spawn').value);
@@ -113,7 +195,7 @@ function applyGfx() {
 applyGfx();
 
 // ---------------- Oyuncu ----------------
-const me = { fm: null, mesh: null, key: null, name: '', spawn: null, alive: false, ammo: 511, msl: 0, bombs: 0, flares: 30, lastFlare: -99, killer: null, wreckT: 0, kills: 0, deaths: 0 };
+const me = { fm: null, mesh: null, key: null, name: '', spawn: null, alive: false, ammo: 511, msl: 0, bombs: 0, nM: 0, nB: 0, smokeOn: false, flares: 30, lastFlare: -99, killer: null, wreckT: 0, kills: 0, deaths: 0 };
 let playing = false, camMode = 0;
 
 async function startGame() {
@@ -122,7 +204,7 @@ async function startGame() {
   setTime($('tod').value);
   $('menu').classList.add('hidden'); $('loading').classList.remove('hidden'); setLoad('UÇAK MODELİ İNDİRİLİYOR…', 0.5);
   if (me.mesh) scene.remove(me.mesh);
-  me.key = selType; me.mesh = await loadModel(selType); scene.add(me.mesh);
+  me.key = selType; me.mesh = await loadModel(selType); scene.add(me.mesh); applyLivery(me.mesh, liveryOf(selType), TYPES[selType]); me.smokeOn = false;
   $('loading').classList.add('hidden');
   me.spawn = world.spawns.find((s) => s.id === $('spawn').value) || world.spawns[0];
   respawn();
@@ -134,7 +216,8 @@ function respawn() {
   const gy = world.groundAt(s.x, s.z).y;
   if (s.ground) me.fm.reset(s.x, gy + T.gearH + 0.05, s.z, s.heading, 0, true);
   else { const v = T.kind === 'heli' ? 20 : Math.min(T.vne * 0.75, vStall(T) * 1.6); me.fm.reset(s.x, s.alt, s.z, s.heading, v, false); me.fm.gear = !!T.fixedGear; }
-  me.alive = true; me.ammo = 511; me.msl = T.missiles || 0; me.bombs = T.bombs || 0; me.flares = 30; me.killer = null; updateStores();
+  const LO = loadoutOf(T, cfg(me.key).load);
+  me.alive = true; me.ammo = T.ammo || 511; me.msl = LO.m; me.bombs = LO.b; me.nM = LO.nM; me.nB = LO.nB; me.flares = T.mil || T.missiles ? 30 : 0; me.killer = null; updateStores();
   me.mesh.visible = true; $('crash').classList.add('hidden');
   camSmooth.copy(me.fm.pos).add(new THREE.Vector3(0, 10, 40).applyQuaternion(me.fm.q));
   flyby.set(1e9, 0, 0);
@@ -159,6 +242,7 @@ addEventListener('keydown', (e) => {
     case 'KeyV': fireMissile(); break;
     case 'KeyN': dropBomb(); break;
     case 'KeyL': dropFlares(); break;
+    case 'KeyK': me.smokeOn = !me.smokeOn; flash(me.smokeOn ? 'Gösteri dumanı AÇIK' : 'Gösteri dumanı KAPALI'); break;
     case 'KeyT': openChat(); e.preventDefault(); break;
     case 'KeyH': $('help').classList.toggle('hidden'); break;
     case 'Enter': if (!me.alive) respawn(); break;
@@ -216,7 +300,7 @@ function keyAction(code) { dispatchEvent(new KeyboardEvent('keydown', { code }))
 // ---------------- Kamera ----------------
 const camSmooth = new THREE.Vector3(), flyby = new THREE.Vector3(1e9, 0, 0), _v = new THREE.Vector3(), _v2 = new THREE.Vector3(), _q = new THREE.Quaternion();
 function cockpitOffset(T) {
-  if (me.key === 'f16') return new THREE.Vector3(0, 1.0, -3.9);
+  if (T.cockpit) return new THREE.Vector3(...T.cockpit);
   const h = T.mheight || 3; return new THREE.Vector3(0, h * (T.kind === 'heli' ? 0.12 : 0.2), -T.len * (T.kind === 'heli' ? 0.28 : 0.42));
 }
 function updateCamera(dt) {
@@ -266,7 +350,7 @@ const mslGeo = new THREE.CylinderGeometry(0.07, 0.07, 2.9, 8).rotateX(Math.PI / 
 let fireAcc = 0, firing = false;
 function gunFire(dt, want) {
   firing = false; if (!want || !me.alive || !me.fm.T.guns || me.ammo <= 0) return;
-  firing = true; fireAcc += dt * 100;
+  firing = true; fireAcc += dt * (me.fm.T.rof || 100);
   while (fireAcc >= 1 && me.ammo > 0) {
     fireAcc--; me.ammo--;
     const fm = me.fm, spread = 0.0025;
@@ -278,7 +362,7 @@ function gunFire(dt, want) {
   }
 }
 function lockTarget() {
-  if (!me.fm || !me.fm.T.missiles) return null;
+  if (!me.fm || me.msl <= 0) return null;
   let best = null, bd = 1e9;
   for (const r of remotes.values()) {
     if (!r.alive || !r.mesh) continue;
@@ -293,13 +377,13 @@ function fireMissile() {
   if (!me.alive || !me.fm || me.msl <= 0) return;
   const fm = me.fm; me.msl--;
   const tgt = lockT > 1.0 ? lockId : null;
-  const p = fm.pos.clone().addScaledVector(fm.right, me.msl % 2 ? 5 : -5).addScaledVector(fm.up, -0.5);
+  const p = fm.pos.clone().addScaledVector(fm.right, (me.msl % 2 ? 1 : -1) * Math.max(2, fm.T.span * 0.3)).addScaledVector(fm.up, -0.8);
   spawnMissile(p, fm.vel.clone().addScaledVector(fm.fwd, 20), tgt, true);
   send({ t: 'shot', k: 'm', p: arr(p), v: arr(fm.vel), tg: tgt });
   updateStores();
   flash(tgt ? 'FOX-2! Füze kilitli hedefe gidiyor' : 'Füze kilitsiz atıldı');
 }
-function updateStores() { if (!me.mesh) return; let n = 0, b = 0; me.mesh.traverse((o) => { if (o.name === 'msl') o.visible = n++ < me.msl; if (o.name === 'bomb') o.visible = b++ < me.bombs; }); }
+function updateStores() { setStores(me.mesh, me.nM, me.msl, me.nB, me.bombs); }
 
 // ---------------- Bombalar ve büyük patlamalar ----------------
 const bombs = [], waves = [], fires = [];
@@ -421,7 +505,7 @@ function updateWeapons(dt) {
     }
     if (!dead && b.mine) for (const r of remotes.values()) {
       if (!r.alive || !r.mesh) continue;
-      if (segSphere(prev, b.p, r.disp, TYPES[r.key].len * 0.45)) { dead = true; send({ t: 'hit', to: r.id, dmg: 7 }); hitMarker = 0.25; particles.puff(b.p.x, b.p.y, b.p.z, { s0: 1, s1: 3, life: 0.3, fire: true, col: [1, 0.8, 0.4], a: 1 }); break; }
+      if (segSphere(prev, b.p, r.disp, TYPES[r.key].len * 0.45)) { dead = true; send({ t: 'hit', to: r.id, dmg: me.fm.T.gunDmg || 7 }); hitMarker = 0.25; particles.puff(b.p.x, b.p.y, b.p.z, { s0: 1, s1: 3, life: 0.3, fire: true, col: [1, 0.8, 0.4], a: 1 }); break; }
     }
     if (!dead && !b.mine && me.alive && me.fm) { /* uzaktan mermi yalnızca görsel */ }
     if (dead) { bullets[i] = bullets[bullets.length - 1]; bullets.pop(); continue; }
@@ -488,12 +572,17 @@ function onState(m) {
     if (r) removeRemote(m.id, true);
     r = { id: m.id, key: m.k, name: m.n, snaps: [], disp: new THREE.Vector3(...m.p), dq: new THREE.Quaternion(), vel: new THREE.Vector3(), alive: true, mesh: null, label: nameSprite(m.n), kills: 0, deaths: 0 };
     scene.add(r.label); remotes.set(m.id, r);
-    loadModel(m.k).then((o) => { if (remotes.get(m.id) !== r) return; r.mesh = o; scene.add(o); });
+    loadModel(m.k).then((o) => { if (remotes.get(m.id) !== r) return; r.mesh = o; scene.add(o); applyLivery(o, r.lv, TYPES[r.key]); });
   }
   r.name = m.n; r.flare = m.fl ? performance.now() - m.fl : r.flare;
   const wasAlive = r.alive; r.alive = !m.d;
   if (wasAlive && !r.alive) r.wreckT = 10;
   r.vel.set(...m.v); r.th = m.th; r.gear = m.g; r.hp = m.hp;
+  r.sm = typeof m.sm === 'string' && /^#[0-9a-f]{6}$/i.test(m.sm) ? m.sm : 0;
+  r.st = Array.isArray(m.st) && m.st.length === 4 ? m.st.map((v) => Math.max(0, Math.min(40, v | 0))) : null;
+  const lvOk = Array.isArray(m.lv) && typeof m.lv[0] === 'string' && m.lv.slice(1).every((c) => /^#[0-9a-f]{6}$/i.test(c));
+  const lvs = lvOk ? m.lv.join() : 'orig';
+  if (lvs !== r.lvs) { r.lvs = lvs; r.lv = lvOk ? m.lv : null; if (r.mesh) applyLivery(r.mesh, r.lv, TYPES[r.key]); }
   r.snaps.push({ t: performance.now(), p: new THREE.Vector3(...m.p), q: new THREE.Quaternion(...m.q), v: r.vel.clone() });
   if (r.snaps.length > 30) r.snaps.shift();
 }
@@ -509,6 +598,8 @@ function updateRemotes(dt) {
     if (now - b.t > 30000) { removeRemote(r.id); continue; }
     if (r.mesh) {
       r.mesh.visible = r.alive; r.mesh.position.copy(r.disp); r.mesh.quaternion.copy(r.dq); animateModel(r.mesh, r.key, r.th || 0, r.gear, dt);
+      if (r.st) setStores(r.mesh, ...r.st); r.mesh.updateMatrixWorld(); updateLivery(r.mesh);
+      if (r.sm && r.alive && Math.random() < dt * 33) { const T = TYPES[r.key], f = new THREE.Vector3(0, 0, 1).applyQuaternion(r.dq).multiplyScalar(T.len * 0.55); smokePuff(r.disp.x + f.x, r.disp.y + f.y, r.disp.z + f.z, r.sm, T); }
       const T = TYPES[r.key]; if (r.alive && r.hp !== undefined && r.hp < T.hp * 0.5 && Math.random() < dt * 20) particles.puff(r.disp.x, r.disp.y, r.disp.z, { s0: 2, s1: 14, life: 4, col: [0.15, 0.15, 0.15], a: 0.6 });
     }
     r.label.visible = r.alive; r.label.position.copy(r.disp).y += (TYPES[r.key].mheight || 4) + 4;
@@ -520,6 +611,7 @@ function updateRemotes(dt) {
     }
   }
 }
+function smokePuff(x, y, z, hex, T) { const c = new THREE.Color(hex); particles.puff(x, y, z, { s0: Math.max(1.5, T.len * 0.12), s1: Math.max(9, T.len * 0.9), life: 9, col: [c.r, c.g, c.b], a: 0.85, drag: 0.25, rise: 0.4 }); }
 function wreckFire(p, dt) { if (Math.random() < dt * 25) particles.puff(p.x + (Math.random() - 0.5) * 6, p.y, p.z + (Math.random() - 0.5) * 6, { s0: 3, s1: 8, life: 1, fire: true, col: [1, 0.6, 0.2], a: 0.9, rise: 6, drag: 1 }); if (Math.random() < dt * 12) particles.puff(p.x, p.y + 4, p.z, { s0: 5, s1: 40, life: 8, col: [0.12, 0.12, 0.12], a: 0.6, rise: 5, vx: 3 }); }
 function animateModel(o, key, th, gear, dt) {
   o.traverse((c) => {
@@ -610,7 +702,7 @@ let stateAcc = 0;
 function sendState(force) {
   if (!NET.on || !me.fm) return;
   const fm = me.fm;
-  send({ t: 's', n: me.name, k: me.key, p: arr(fm.pos), q: [+fm.q.x.toFixed(4), +fm.q.y.toFixed(4), +fm.q.z.toFixed(4), +fm.q.w.toFixed(4)], v: arr(fm.vel), th: +fm.throttle.toFixed(2), g: fm.gear ? 1 : 0, d: me.alive ? 0 : 1, hp: Math.round(fm.hp), fl: performance.now() - me.lastFlare < 1500 ? Math.round(performance.now() - me.lastFlare) : 0 });
+  send({ t: 's', n: me.name, k: me.key, p: arr(fm.pos), q: [+fm.q.x.toFixed(4), +fm.q.y.toFixed(4), +fm.q.z.toFixed(4), +fm.q.w.toFixed(4)], v: arr(fm.vel), th: +fm.throttle.toFixed(2), g: fm.gear ? 1 : 0, d: me.alive ? 0 : 1, hp: Math.round(fm.hp), lv: liveryOf(me.key), st: [me.nM, me.msl, me.nB, me.bombs], sm: me.smokeOn ? cfg(me.key).smoke : 0, fl: performance.now() - me.lastFlare < 1500 ? Math.round(performance.now() - me.lastFlare) : 0 });
 }
 $('solo').onclick = () => { leaveNet(); startGame(); };
 $('host').onclick = () => { leaveNet(); hostRoom(); };
@@ -663,6 +755,7 @@ $('helpcard').innerHTML = `<h1 style="font-size:34px">PİLOT <span>KILAVUZU</spa
 <b>Çarpışma:</b> Binalar, köprüler, kuleler, su ve diğer uçaklar katıdır. Fazla G yükü kanatları koparır.<br>
 <b>Helikopter:</b> Shift/Z kolektif (yükselme), W/S/A/D eğim, Q/E kuyruk rotoru. Çatılara ve helipadlere inebilirsin.<br>
 <b>Savaş:</b> F-16 ile <kbd>Boşluk</kbd> makineli top, hedef HUD karesine girip kilit sesi tizleşince <kbd>V</kbd> füze. Füze gelirse <kbd>L</kbd> isot fişeği at.<br>
+<b>Gösteri dumanı (K):</b> menüde seçtiğin renkte duman bırakır, arkadaşların da görür.<br>
 <b>Kameralar (C):</b> takip · kokpit (fareyle bak) · serbest (sürükle, tekerlekle yakınlaş) · yerden izleme.<br>
 <b>VR:</b> sağ çubuk lövye, sol çubuk gaz ve dümen, sağ tetik ateş, sol tetik füze, A takım, B flap.</div>`;
 
@@ -739,7 +832,8 @@ function drawHUD(ctx, W, H, vr) {
   lines.push(`YER HIZI ${Math.round(fm.speed * KT)} kt  AGL ${Math.round(Math.max(0, fm.agl || 0) * FT)} ft`);
   if (T.kind !== 'heli') lines.push(`TAKIM ${T.fixedGear ? 'SABİT' : fm.gear ? 'AÇIK ▼' : 'KAPALI'}  FLAP ${['0', '½', 'TAM'][fm.flaps * 2]}${fm.brake ? '  FREN' : fm.spoiler ? '  HAVA FRENİ' : ''}`);
   lines.push(`HASAR ${Math.max(0, Math.round(100 - fm.hp / T.hp * 100))}%`);
-  if (T.guns) lines.push(`TOP ${me.ammo}  FÜZE ${me.msl}  BOMBA ${me.bombs}  FİŞEK ${me.flares}`);
+  if (T.guns || me.msl || me.bombs) lines.push(`${T.guns ? 'TOP ' + me.ammo + '  ' : ''}FÜZE ${me.msl}  BOMBA ${me.bombs}  FİŞEK ${me.flares}`);
+  if (me.smokeOn) lines.push('GÖSTERİ DUMANI AÇIK');
   lines.forEach((l, i) => ctx.fillText(l, lx, ly + i * 19 * s));
   // uyarılar
   ctx.textAlign = 'center'; ctx.font = `700 ${30 * s}px Rajdhani, sans-serif`;
@@ -766,7 +860,7 @@ function drawHUD(ctx, W, H, vr) {
     const b = r.id === lockId ? 22 : 14; ctx.strokeRect(x - b, y - b, b * 2, b * 2);
     ctx.fillStyle = ctx.strokeStyle; ctx.font = `600 ${13 * s}px Rajdhani, sans-serif`; ctx.fillText(`${(d / 1852).toFixed(1)} nm`, x, y + b + 12);
   }
-  if (T.bombs && me.bombs > 0 && !fm.onGround && me.alive) {
+  if (me.bombs > 0 && !fm.onGround && me.alive) {
     const im = predictImpact();
     if (im) { const p = im.p.clone().project(camera); if (p.z < 1 && Math.abs(p.x) < 1.2 && Math.abs(p.y) < 1.2) {
       const x = (p.x + 1) / 2 * W, y = (1 - p.y) / 2 * H; ctx.strokeStyle = '#ff9d3a'; ctx.fillStyle = '#ff9d3a'; ctx.lineWidth = 2;
@@ -817,6 +911,7 @@ function loop() {
     effAcc += dt;
     if (effAcc > 0.03) {
       effAcc = 0; const T = fm.T, p = fm.pos;
+      if (me.smokeOn) smokePuff(p.x - fm.fwd.x * T.len * 0.55, p.y - fm.fwd.y * T.len * 0.55, p.z - fm.fwd.z * T.len * 0.55, cfg(me.key).smoke, T);
       if (fm.hp < T.hp * 0.5) particles.puff(p.x - fm.fwd.x * T.len * 0.4, p.y, p.z - fm.fwd.z * T.len * 0.4, { s0: 2, s1: 16, life: 4, col: [0.15, 0.15, 0.15], a: 0.6 });
       if (T.kind === 'jet' && p.y > 7600 && fm.throttle > 0.3) for (const sd of [-1, 1]) particles.puff(p.x - fm.fwd.x * T.len * 0.6 + fm.right.x * sd * T.span * 0.25, p.y - fm.fwd.y * T.len * 0.6, p.z - fm.fwd.z * T.len * 0.6 + fm.right.z * sd * T.span * 0.25, { s0: 1.5, s1: 12, life: 12, col: [1, 1, 1], a: 0.55, drag: 0.1, rise: 0 });
       if (fm.G > 4.5 && p.y < 3000 && T.kind === 'jet') for (const sd of [-1, 1]) particles.puff(p.x + fm.right.x * sd * T.span * 0.48, p.y + fm.right.y * sd * T.span * 0.48, p.z + fm.right.z * sd * T.span * 0.48, { s0: 0.6, s1: 2.5, life: 0.5, col: [1, 1, 1], a: 0.5, drag: 0, rise: 0 });
@@ -824,13 +919,14 @@ function loop() {
       if (T.kind === 'heli' && (fm.agl || 99) < 25 && fm.throttle > 0.3) { const a = Math.random() * 6.28, r = T.span * (0.6 + Math.random() * 0.5); const g = world.groundAt(p.x, p.z, p.y); particles.puff(p.x + Math.cos(a) * r, g.y + 0.5, p.z + Math.sin(a) * r, { vx: Math.cos(a) * 14, vz: Math.sin(a) * 14, s0: 2, s1: 9, life: 1.4, col: g.water ? [0.9, 0.95, 1] : [0.6, 0.57, 0.5], a: 0.35 }); }
     }
     me.mesh.position.copy(fm.pos); me.mesh.quaternion.copy(fm.q);
-    animateModel(me.mesh, me.key, fm.throttle, fm.gear, dt);
+    animateModel(me.mesh, me.key, fm.throttle, fm.gear, dt); me.mesh.updateMatrixWorld(); updateLivery(me.mesh);
   } else if (fm && !me.alive && me.wreckT > 0) { me.wreckT -= dt; wreckFire(fm.pos, dt); }
   if (playing) { updateRemotes(dt); updateWeapons(dt); updateBombs(dt); updateCamera(dt); }
   else { // menü arka planı: Manhattan üzerinde yavaş tur
     const t = performance.now() / 1000 * 0.03; camera.position.set(Math.cos(t) * 9000 - 800, 2200, Math.sin(t) * 9000 - 2000); camera.up.set(0, 1, 0); camera.lookAt(-800, 150, -2000); dolly.position.set(0, 0, 0); dolly.quaternion.identity();
   }
   updateBooms(dt);
+  renderPreview(dt);
   if (shake > 0.01 && !renderer.xr.isPresenting) camera.position.add(_v.set((Math.random() - 0.5) * shake, (Math.random() - 0.5) * shake, (Math.random() - 0.5) * shake));
   stateAcc += dt; if (stateAcc > 1 / 15) { stateAcc = 0; if (playing) sendState(); }
   particles.update(dt, camera.position);
@@ -850,7 +946,7 @@ function loop() {
     hctx.setTransform(dpr, 0, 0, dpr, 0, 0); drawHUD(hctx, W, H, false);
   }
   audio.update({ kind: fm ? fm.T.kind : 'jet', throttle: playing && fm ? fm.throttle : 0, ab: fm && fm.T.ab && fm.throttle > 0.96, speed: playing && fm ? fm.speed : 0, dead: !playing || !me.alive, stall: fm && fm.stalled && me.alive, firing: firing && playing, cockpit: camMode === 1 || renderer.xr.isPresenting });
-  renderer.render(scene, camera);
+  if (!window.__noRender) renderer.render(scene, camera);
 }
 addEventListener('resize', () => { camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix(); renderer.setSize(innerWidth, innerHeight); });
 window.__gnyc = { me, remotes, camera, scene, TYPES, NET, loop, keys, inp, bigBoom, respawn, get world() { return world; }, get playing() { return playing; } };
