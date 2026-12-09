@@ -131,9 +131,11 @@
         <label class="f">Başlangıç yeri</label>
         <select id="spawn" style="width:100%"></select>
         <div class="row">
-          <div style="flex:1"><label class="f">Grafik</label><select id="gfx" style="width:100%"><option value="high">Yüksek</option><option value="mid" selected>Orta</option><option value="low">Düşük</option></select></div>
+          <div style="flex:1"><label class="f">Grafik</label><select id="gfx" style="width:100%"><option value="ultra">Ultra (parlama, MSAA)</option><option value="high" selected>Yüksek</option><option value="mid">Orta</option><option value="low">Düşük</option></select></div>
           <div style="flex:1"><label class="f">Bulutlar</label><select id="clouds" style="width:100%"><option value="1">Parçalı</option><option value="2">Çok bulutlu</option><option value="0">Açık</option></select></div>
         </div>
+        <label class="f">Kontrol</label>
+        <select id="ctrl" style="width:100%"><option value="mouse">Fare ile nişan (War Thunder tarzı)</option><option value="keys">Klavye / kumanda (tam manuel)</option></select>
         <div class="row" style="margin-top:16px">
           <button id="solo">TEK BAŞINA UÇ</button>
           <button id="host" class="sec">ODA KUR</button>
@@ -144,7 +146,7 @@
         </div>
         <div id="netmsg"></div>
         <div class="keys">
-          <kbd>W</kbd><kbd>S</kbd> burun · <kbd>A</kbd><kbd>D</kbd> yatış · <kbd>Q</kbd><kbd>E</kbd> dümen<br>
+          <b>Fare modu:</b> fareyle bak, uçak oraya döner · <kbd>Sol tık</kbd> top · <kbd>Sağ tık</kbd> füze · <kbd>W</kbd><kbd>S</kbd> gaz · <kbd>A</kbd><kbd>D</kbd> yatış<br><b>Klavye modu:</b> <kbd>W</kbd><kbd>S</kbd> burun · <kbd>A</kbd><kbd>D</kbd> yatış · <kbd>Q</kbd><kbd>E</kbd> dümen<br>
           <kbd>Shift</kbd> gaz artır · <kbd>Z</kbd> azalt · <kbd>1</kbd>–<kbd>0</kbd> gaz %<br>
           <kbd>G</kbd> takım · <kbd>F</kbd> flap · <kbd>B</kbd> fren · <kbd>C</kbd> kamera · <kbd>K</kbd> duman<br>
           <kbd>Boşluk</kbd> top · <kbd>V</kbd> füze · <kbd>N</kbd> bomba · <kbd>L</kbd> fişek<br>

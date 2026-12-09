@@ -1,5 +1,6 @@
 // Gökyüzü NYC – New York haritası (yaklaşık gerçek coğrafya, 1 birim = 1 metre)
 import * as THREE from 'three';
+import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 
 export const LON0 = -73.98, LAT0 = 40.73, MX = 84300, MZ = 111000;
 export const ll = (lat, lon) => [(lon - LON0) * MX, -(lat - LAT0) * MZ];
@@ -196,7 +197,7 @@ export function buildWorld(scene, renderer, onProgress = () => {}) {
     sh.uniforms.uMask = { value: maskTex }; sh.uniforms.uMO = { value: new THREE.Vector2(GO[0], GO[1]) }; sh.uniforms.uNight = cityUniforms.uNight;
     sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vLW;')
       .replace('#include <begin_vertex>', '#include <begin_vertex>\nvLW = (modelMatrix * vec4(transformed, 1.0)).xyz;');
-    sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nuniform sampler2D uMask; uniform vec2 uMO; uniform float uNight; varying vec3 vLW;')
+    sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nuniform sampler2D uMask; uniform vec2 uMO; uniform float uNight; varying vec3 vLW;\nfloat dNz(vec2 p){ vec2 i=floor(p), f=fract(p); f=f*f*(3.0-2.0*f); float a=fract(sin(dot(i,vec2(127.1,311.7)))*43758.5453), b=fract(sin(dot(i+vec2(1,0),vec2(127.1,311.7)))*43758.5453), c=fract(sin(dot(i+vec2(0,1),vec2(127.1,311.7)))*43758.5453), d=fract(sin(dot(i+vec2(1,1),vec2(127.1,311.7)))*43758.5453); return mix(mix(a,b,f.x),mix(c,d,f.x),f.y); }')
       .replace('#include <map_fragment>', `#include <map_fragment>
         float gt = texture2D(uMask, vMapUv).r;
         vec2 gp = vLW.xz - uMO;
@@ -206,6 +207,7 @@ export function buildWorld(scene, renderer, onProgress = () => {}) {
         float outr = max(1.0 - step(12.0, mod(vLW.x, 220.0)), 1.0 - step(12.0, mod(vLW.z, 100.0)));
         float oaa = clamp(1.0 - 0.12 * max(fwidth(vLW.x), fwidth(vLW.z)), 0.0, 1.0); outr = mix(0.17, outr, oaa);
         float road = gt > 0.8 ? man : (gt > 0.42 ? outr : 0.0);
+        diffuseColor.rgb *= 0.9 + 0.16 * dNz(vLW.xz * 0.07) + 0.08 * dNz(vLW.xz * 0.6);
         diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.12, 0.12, 0.13), road);
         float roadGlow = road;`)
       .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\ntotalEmissiveRadiance += uNight * roadGlow * vec3(1.0, 0.62, 0.3) * 0.22;');
@@ -322,7 +324,12 @@ export function buildWorld(scene, renderer, onProgress = () => {}) {
     tcol[i * 3] = r; tcol[i * 3 + 1] = g; tcol[i * 3 + 2] = b;
   }
   tg.setAttribute('color', new THREE.BufferAttribute(tcol, 3)); tg.computeVertexNormals();
-  const terrain = new THREE.Mesh(tg, new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.95, metalness: 0 }));
+  const terMat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.95, metalness: 0 });
+  terMat.onBeforeCompile = (sh) => {
+    sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vTW;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvTW = (modelMatrix * vec4(transformed, 1.0)).xyz;');
+    sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vTW;\nfloat dNz(vec2 p){ vec2 i=floor(p), f=fract(p); f=f*f*(3.0-2.0*f); float a=fract(sin(dot(i,vec2(127.1,311.7)))*43758.5453), b=fract(sin(dot(i+vec2(1,0),vec2(127.1,311.7)))*43758.5453), c=fract(sin(dot(i+vec2(0,1),vec2(127.1,311.7)))*43758.5453), d=fract(sin(dot(i+vec2(1,1),vec2(127.1,311.7)))*43758.5453); return mix(mix(a,b,f.x),mix(c,d,f.x),f.y); }').replace('#include <color_fragment>', '#include <color_fragment>\ndiffuseColor.rgb *= 0.82 + 0.22 * dNz(vTW.xz * 0.004) + 0.1 * dNz(vTW.xz * 0.05) + 0.06 * dNz(vTW.xz * 0.5);');
+  };
+  const terrain = new THREE.Mesh(tg, terMat);
   terrain.receiveShadow = true; scene.add(terrain);
   const terrainAt = (x, z) => {
     const fx0 = (x + TER) / STEP, fz0 = (z + TER) / STEP;
@@ -343,6 +350,32 @@ export function buildWorld(scene, renderer, onProgress = () => {}) {
       const h = tall ? 40 + R() * 160 : 6 + R() * 9;
       pushB(x, z, 0, tall ? 30 + R() * 20 : 12 + R() * 22, tall ? 30 + R() * 20 : 10 + R() * 14, h + 3, pick(h), by - 3);
     }
+  }
+  // ---- ağaçlar: parklarda ve dış arazideki ormanlarda
+  {
+    const col = (g, r, gg, b) => { const n = g.attributes.position.count, c = new Float32Array(n * 3); for (let i = 0; i < n; i++) { c[i * 3] = r; c[i * 3 + 1] = gg; c[i * 3 + 2] = b; } g.setAttribute('color', new THREE.BufferAttribute(c, 3)); g.deleteAttribute('uv'); return g.index ? g.toNonIndexed() : g; };
+    const trunk = () => col(new THREE.CylinderGeometry(0.06, 0.09, 0.35, 5).translate(0, 0.175, 0), 0.35, 0.25, 0.17);
+    const conifer = mergeGeometries([trunk(), col(new THREE.ConeGeometry(0.32, 0.55, 7).translate(0, 0.5, 0), 0.75, 0.9, 0.75), col(new THREE.ConeGeometry(0.25, 0.45, 7).translate(0, 0.78, 0), 0.8, 0.95, 0.8)]);
+    const broad = mergeGeometries([trunk(), col(new THREE.IcosahedronGeometry(0.36, 1).scale(1, 0.85, 1).translate(0, 0.62, 0), 0.9, 1, 0.85)]);
+    const treeMat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.9, metalness: 0 });
+    const TCH = 8000, sets = [new Map(), new Map()];
+    const addTree = (x, z, y, h, kind) => { const k = Math.floor((x + 2 * TER) / TCH) + ',' + Math.floor((z + 2 * TER) / TCH); let a = sets[kind].get(k); if (!a) sets[kind].set(k, a = []); a.push(x, y, z, h); };
+    for (let i = 0; i < 450000; i++) { const x = (R() * 2 - 1) * HALF, z = (R() * 2 - 1) * HALF; if (code(x, z) !== 60) continue; addTree(x, z, LAND_Y, 9 + R() * 10, R() < 0.25 ? 0 : 1); }
+    let cnt = 0;
+    for (let i = 0; i < 400000 && cnt < 90000; i++) {
+      const x = (R() * 2 - 1) * 65000, z = (R() * 2 - 1) * 65000;
+      if (Math.abs(x) < HALF && Math.abs(z) < HALF) continue;
+      if (vnoise(x / 5000, z / 5000) * 0.7 + vnoise(x / 900, z / 900) * 0.3 < 0.52) continue;
+      const h = terrainAt(x, z); if (h < LAND_Y + 3 || h > 1150 || oceanMargin(x, z) < 400) continue;
+      addTree(x, z, h - 0.3, 10 + R() * 14, h > 420 || R() < 0.3 ? 0 : 1); cnt++;
+    }
+    const d = new THREE.Object3D(), c = new THREE.Color();
+    sets.forEach((map, kind) => { for (const a of map.values()) {
+      const n = a.length / 4, im = new THREE.InstancedMesh(kind ? broad : conifer, treeMat, n);
+      for (let i = 0; i < n; i++) { const h = a[i * 4 + 3]; d.position.set(a[i * 4], a[i * 4 + 1], a[i * 4 + 2]); d.rotation.set(0, R() * 6.28, 0); d.scale.set(h * (0.8 + R() * 0.4), h, h * (0.8 + R() * 0.4)); d.updateMatrix(); im.setMatrixAt(i, d.matrix);
+        im.setColorAt(i, c.setHSL(kind ? 0.22 + R() * 0.08 : 0.3 + R() * 0.05, kind ? 0.45 + R() * 0.2 : 0.35, kind ? 0.2 + R() * 0.1 : 0.15 + R() * 0.06)); }
+      im.computeBoundingSphere(); im.castShadow = true; im.receiveShadow = true; scene.add(im);
+    } });
   }
   onProgress(0.68);
   const boxG = new THREE.BoxGeometry(1, 1, 1); boxG.translate(0, 0.5, 0);

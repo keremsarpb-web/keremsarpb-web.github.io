@@ -2,6 +2,11 @@
 import * as THREE from 'three';
 import { Sky } from 'three/addons/objects/Sky.js';
 import { VRButton } from 'three/addons/webxr/VRButton.js';
+import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
+import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
+import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
+import { ShaderPass } from 'three/addons/postprocessing/ShaderPass.js';
+import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
 import { buildWorld, cityUniforms, HALF, LAND_Y, LANDMARK_LABELS } from './nyc.js';
 import { TYPES, loadModel, Flight, vStall, density } from './aircraft.js';
 import { Particles, makeClouds, fogUniforms, Audio } from './fx.js';
@@ -22,6 +27,27 @@ renderer.toneMapping = THREE.ACESFilmicToneMapping;
 renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap;
 renderer.xr.enabled = true;
 const scene = new THREE.Scene();
+let composer = null, bloomPass = null;
+const GradeShader = {
+  uniforms: { tDiffuse: { value: null }, uVig: { value: 0.32 }, uSat: { value: 1.16 }, uCon: { value: 1.1 } },
+  vertexShader: 'varying vec2 vUv; void main() { vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
+  fragmentShader: `uniform sampler2D tDiffuse; uniform float uVig, uSat, uCon; varying vec2 vUv;
+    void main() { vec4 c = texture2D(tDiffuse, vUv); float l = dot(c.rgb, vec3(0.2126, 0.7152, 0.0722));
+      c.rgb = mix(vec3(l), c.rgb, uSat); c.rgb = (c.rgb - 0.5) * uCon + 0.5;
+      vec2 d = vUv - 0.5; c.rgb *= 1.0 - uVig * dot(d, d) * 1.6; gl_FragColor = c; }`,
+};
+function setupComposer(on) {
+  if (!on) { composer = null; return; }
+  if (composer) return;
+  const rt = new THREE.WebGLRenderTarget(innerWidth, innerHeight, { type: THREE.HalfFloatType, samples: 4 });
+  composer = new EffectComposer(renderer, rt);
+  composer.addPass(new RenderPass(scene, camera));
+  bloomPass = new UnrealBloomPass(new THREE.Vector2(innerWidth / 2, innerHeight / 2), 0.2, 0.45, 0.95);
+  composer.addPass(bloomPass);
+  composer.addPass(new OutputPass());
+  composer.addPass(new ShaderPass(GradeShader));
+  composer.setPixelRatio(renderer.getPixelRatio()); composer.setSize(innerWidth, innerHeight);
+}
 const camera = new THREE.PerspectiveCamera(65, innerWidth / innerHeight, 0.3, 90000);
 const dolly = new THREE.Group(); dolly.add(camera); scene.add(dolly);
 
@@ -82,9 +108,8 @@ function setTime(key) {
   water.material.color.set({ night: 0x050a10, sunset: 0x1c2c38, morning: 0x15303e }[key] || 0x0e2531);
   water.material.envMapIntensity = { noon: 0.35, morning: 0.7, sunset: 1.1, night: 0.4 }[key];
   if (world) world.lightsMat.opacity = key === 'night' ? 1 : key === 'sunset' ? 0.7 : 0.25;
-  if (clouds) { const c = key === 'night' ? 0.12 : key === 'sunset' ? 0.95 : 1; clouds.mat.uniforms.map.value; tintClouds(key === 'sunset' ? [1.0, 0.78, 0.66] : key === 'night' ? [c, c, c * 1.2] : [1, 1, 1]); }
+  if (clouds) clouds.relight(sunDir, key === 'sunset' ? [1.0, 0.74, 0.58] : key === 'night' ? [0.1, 0.11, 0.15] : key === 'morning' ? [1, 0.92, 0.84] : [1, 1, 1]);
 }
-function tintClouds(rgb) { const a = clouds.col.array; for (let i = 0; i < clouds.n; i++) { const base = clouds._base ? clouds._base[i] : (a[i * 4]); } if (!clouds._base) { clouds._base = []; for (let i = 0; i < clouds.n; i++) clouds._base.push(a[i * 4]); } for (let i = 0; i < clouds.n; i++) { const b = clouds._base[i]; a[i * 4] = b * rgb[0]; a[i * 4 + 1] = b * rgb[1]; a[i * 4 + 2] = b * rgb[2]; } clouds.col.needsUpdate = true; }
 
 // ---------------- Menü ve hangar ----------------
 let selType = TYPES[localStorage.getItem('gnyc-type')] ? localStorage.getItem('gnyc-type') : 'c182';
@@ -188,10 +213,16 @@ $('clouds').onchange = () => { if (clouds) { scene.remove(clouds.mesh); } clouds
 $('gfx').onchange = applyGfx;
 function applyGfx() {
   const g = $('gfx').value;
-  renderer.setPixelRatio(g === 'high' ? Math.min(devicePixelRatio, 2) : g === 'mid' ? Math.min(devicePixelRatio, 1.25) : 0.8);
-  sun.castShadow = g !== 'low'; sun.shadow.mapSize.set(g === 'high' ? 4096 : 2048, g === 'high' ? 4096 : 2048); if (sun.shadow.map) { sun.shadow.map.dispose(); sun.shadow.map = null; }
+  localStorage.setItem('gnyc-gfx', g);
+  renderer.setPixelRatio(g === 'ultra' ? Math.min(devicePixelRatio, 2) : g === 'high' ? Math.min(devicePixelRatio, 1.5) : g === 'mid' ? Math.min(devicePixelRatio, 1.15) : 0.8);
+  sun.castShadow = g !== 'low'; const sm = g === 'ultra' ? 4096 : g === 'high' ? 3072 : 2048; sun.shadow.mapSize.set(sm, sm); if (sun.shadow.map) { sun.shadow.map.dispose(); sun.shadow.map = null; }
+  const sc = sun.shadow.camera, ext = g === 'ultra' ? 1100 : 700; sc.left = sc.bottom = -ext; sc.right = sc.top = ext; sc.updateProjectionMatrix();
   renderer.setSize(innerWidth, innerHeight);
+  composer = null; setupComposer(g === 'ultra' || g === 'high');
 }
+if (localStorage.getItem('gnyc-gfx')) $('gfx').value = localStorage.getItem('gnyc-gfx');
+$('ctrl').value = localStorage.getItem('gnyc-ctrl') || 'mouse';
+$('ctrl').onchange = () => localStorage.setItem('gnyc-ctrl', $('ctrl').value);
 applyGfx();
 
 // ---------------- Oyuncu ----------------
@@ -215,11 +246,12 @@ function respawn() {
   me.fm = new Flight(me.key);
   const gy = world.groundAt(s.x, s.z).y;
   if (s.ground) me.fm.reset(s.x, gy + T.gearH + 0.05, s.z, s.heading, 0, true);
-  else { const v = T.kind === 'heli' ? 20 : Math.min(T.vne * 0.75, vStall(T) * 1.6); me.fm.reset(s.x, s.alt, s.z, s.heading, v, false); me.fm.gear = !!T.fixedGear; }
+  else { const v = T.kind === 'heli' ? 20 : Math.min(T.vne * 0.7, Math.max(vStall(T) * 1.7, T.kind === 'jet' ? (T.mil ? 220 : 135) : 0)); me.fm.reset(s.x, s.alt, s.z, s.heading, v, false); me.fm.gear = !!T.fixedGear; }
   const LO = loadoutOf(T, cfg(me.key).load);
   me.alive = true; me.ammo = T.ammo || 511; me.msl = LO.m; me.bombs = LO.b; me.nM = LO.nM; me.nB = LO.nB; me.flares = T.mil || T.missiles ? 30 : 0; me.killer = null; updateStores();
   me.mesh.visible = true; $('crash').classList.add('hidden');
   camSmooth.copy(me.fm.pos).add(new THREE.Vector3(0, 10, 40).applyQuaternion(me.fm.q));
+  aim.dir.copy(me.fm.fwd); if (s.ground) aim.dir.y = 0.02; aim.dir.normalize();
   flyby.set(1e9, 0, 0);
 }
 
@@ -253,8 +285,29 @@ addEventListener('keydown', (e) => {
 addEventListener('keyup', (e) => { keys.delete(e.code); if (e.code === 'Tab') $('scores').classList.add('hidden'); });
 addEventListener('blur', () => keys.clear());
 let drag = null, orbit = { yaw: 0, pitch: 0.15, dist: 1 }, look = { yaw: 0, pitch: 0 };
-canvas.addEventListener('pointerdown', (e) => { drag = { x: e.clientX, y: e.clientY }; audio.start(); });
-addEventListener('pointerup', () => { drag = null; if (camMode === 1) { look.yaw = 0; look.pitch = 0; } });
+// Fare ile nişan: fare bir hedef yön belirler, otomatik pilot uçağı o yöne çevirir
+const aim = { dir: new THREE.Vector3(0, 0, -1), mouse: { l: false, r: false } };
+const mouseMode = () => $('ctrl').value === 'mouse' && me.fm && me.fm.T.kind !== 'heli' && !renderer.xr.isPresenting;
+const locked = () => document.pointerLockElement === canvas;
+function aimRotate(dx, dy) {
+  const s = 0.0022 * (camera.fov / 65);
+  const yaw = new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), -dx * s);
+  aim.dir.applyQuaternion(yaw);
+  const right = new THREE.Vector3().crossVectors(aim.dir, new THREE.Vector3(0, 1, 0)).normalize();
+  const nd = aim.dir.clone().applyAxisAngle(right, -dy * s);
+  if (Math.abs(nd.y) < 0.985) aim.dir.copy(nd);
+  aim.dir.normalize();
+}
+canvas.addEventListener('contextmenu', (e) => e.preventDefault());
+canvas.addEventListener('mousedown', (e) => {
+  if (!playing || !mouseMode()) return;
+  if (!locked()) { canvas.requestPointerLock?.(); return; }
+  if (e.button === 0) aim.mouse.l = true; else if (e.button === 2) { aim.mouse.r = true; if (me.msl > 0) fireMissile(); else dropBomb(); } else if (e.button === 1) dropBomb();
+});
+addEventListener('mouseup', (e) => { if (e.button === 0) aim.mouse.l = false; if (e.button === 2) aim.mouse.r = false; });
+document.addEventListener('mousemove', (e) => { if (locked() && playing && mouseMode()) aimRotate(e.movementX, e.movementY); });
+canvas.addEventListener('pointerdown', (e) => { if (mouseMode() && playing) return; drag = { x: e.clientX, y: e.clientY }; audio.start(); });
+addEventListener('pointerup', () => { drag = null; if (camMode === 1 && !mouseMode()) { look.yaw = 0; look.pitch = 0; } });
 addEventListener('pointermove', (e) => {
   if (!drag) return; const dx = e.clientX - drag.x, dy = e.clientY - drag.y; drag = { x: e.clientX, y: e.clientY };
   if (camMode === 1) { look.yaw -= dx * 0.004; look.pitch = THREE.MathUtils.clamp(look.pitch - dy * 0.004, -1.2, 1.2); }
@@ -264,11 +317,13 @@ addEventListener('wheel', (e) => { orbit.dist = THREE.MathUtils.clamp(orbit.dist
 
 function readInput(dt) {
   const k = (c) => keys.has(c) ? 1 : 0;
-  let tp = k('KeyS') + k('ArrowDown') - k('KeyW') - k('ArrowUp');
+  const mm = mouseMode();
+  let tp = (mm ? 0 : k('KeyS') - k('KeyW')) + k('ArrowDown') - k('ArrowUp');
   let tr = k('KeyD') + k('ArrowRight') - k('KeyA') - k('ArrowLeft');
   let ty = k('KeyE') - k('KeyQ');
-  let thr = k('ShiftLeft') + k('ShiftRight') - k('KeyZ') - k('KeyX');
-  let fire = k('Space'), brake = k('KeyB');
+  let thr = k('ShiftLeft') + k('ShiftRight') - k('KeyZ') - k('KeyX') + (mm ? k('KeyW') - k('KeyS') : 0);
+  let fire = k('Space') || (mm && aim.mouse.l), brake = k('KeyB');
+  const manual = { p: tp !== 0, r: tr !== 0, y: ty !== 0 };
   // kumanda
   for (const gp of navigator.getGamepads ? navigator.getGamepads() : []) {
     if (!gp || !gp.connected) continue;
@@ -286,6 +341,18 @@ function readInput(dt) {
     const dz = (v) => Math.abs(v) < 0.12 ? 0 : v;
     if (src.handedness === 'right') { tr += dz(ax[0]); tp += dz(ax[1]); if (gp.buttons[0]?.pressed) fire = 1; if (gp.buttons[1]?.pressed) brake = 1; padEdge(gp, 4, () => (me.alive ? keyAction('KeyG') : respawn()), 'r'); padEdge(gp, 5, () => keyAction('KeyF'), 'r'); }
     else { ty += dz(ax[0]); thr -= dz(ax[1]) * 1.2; padEdge(gp, 0, () => fireMissile(), 'l'); padEdge(gp, 1, () => dropBomb(), 'l'); padEdge(gp, 4, () => dropFlares(), 'l'); padEdge(gp, 5, () => keyAction('KeyC'), 'l'); }
+  }
+  if (mm && me.alive && me.fm) { // eğitmen otomatik pilotu: uçağı fare hedefine çevir
+    const fm = me.fm, lt = aim.dir.clone().applyQuaternion(fm.q.clone().invert());
+    const ang = Math.acos(THREE.MathUtils.clamp(-lt.z, -1, 1));
+    const infl = THREE.MathUtils.clamp(ang / (10 * Math.PI / 180), 0, 1);
+    let ap = THREE.MathUtils.clamp(lt.y * 4.5 - fm.w.x * 0.35, -1, 1);
+    if (-lt.z < 0) ap = lt.y >= -0.3 ? 1 : ap; // hedef arkada: sert çek
+    const ay = THREE.MathUtils.clamp(lt.x * 2.2, -1, 1);
+    const aggressive = THREE.MathUtils.clamp(lt.x * 3.6, -1, 1), level = THREE.MathUtils.clamp(fm.right.y * 2.5, -1, 1);
+    let ar = THREE.MathUtils.clamp(level + (aggressive - level) * infl + fm.w.z * 0.18, -1, 1);
+    if (fm.onGround) { ar = 0; ap = fm.ias > (fm.T.vr || 50) * 0.92 ? Math.max(0, ap) : 0; }
+    if (!manual.p) tp = ap; if (!manual.r) tr = ar; if (!manual.y) ty = ay;
   }
   const sm = (cur, tgt, rate) => cur + THREE.MathUtils.clamp(tgt - cur, -rate * dt, rate * dt);
   inp.pitch = sm(inp.pitch, THREE.MathUtils.clamp(tp, -1, 1), 3.5); inp.roll = sm(inp.roll, THREE.MathUtils.clamp(tr, -1, 1), 4.5); inp.yaw = sm(inp.yaw, THREE.MathUtils.clamp(ty, -1, 1), 3);
@@ -310,12 +377,19 @@ function updateCamera(dt) {
   if (xr || camMode === 1) {
     dolly.position.copy(cockpitOffset(T)).applyQuaternion(fm.q).add(target);
     dolly.quaternion.copy(fm.q);
-    if (!xr) { camera.position.set(0, 0, 0); camera.quaternion.setFromEuler(new THREE.Euler(look.pitch, look.yaw, 0, 'YXZ')); }
+    if (!xr && mouseMode()) { const m = new THREE.Matrix4().lookAt(new THREE.Vector3(), aim.dir.clone().negate(), new THREE.Vector3(0, 1, 0)); const wq = new THREE.Quaternion().setFromRotationMatrix(m); camera.position.set(0, 0, 0); camera.quaternion.copy(fm.q.clone().invert().multiply(wq)); }
+    else if (!xr) { camera.position.set(0, 0, 0); camera.quaternion.setFromEuler(new THREE.Euler(look.pitch, look.yaw, 0, 'YXZ')); }
     camera.near = 0.1; camera.updateProjectionMatrix();
     return;
   }
   dolly.position.set(0, 0, 0); dolly.quaternion.identity(); camera.near = 0.3;
-  if (camMode === 0) {
+  if (camMode === 0 && mouseMode()) {
+    const d = (size * 1.1 + 9) * orbit.dist;
+    _v.copy(target).addScaledVector(aim.dir, -d); _v.y += size * 0.22 + 2.5;
+    camSmooth.lerp(_v, 1 - Math.exp(-14 * dt));
+    camera.position.copy(camSmooth); camera.up.set(0, 1, 0);
+    camera.lookAt(_v2.copy(target).addScaledVector(aim.dir, 600));
+  } else if (camMode === 0) {
     const d = (size * 1.05 + 8) * orbit.dist;
     _v.set(0, size * 0.2 + 2, d).applyQuaternion(fm.q).add(target);
     camSmooth.lerp(_v, 1 - Math.exp(-7 * dt));
@@ -577,7 +651,7 @@ function onState(m) {
   r.name = m.n; r.flare = m.fl ? performance.now() - m.fl : r.flare;
   const wasAlive = r.alive; r.alive = !m.d;
   if (wasAlive && !r.alive) r.wreckT = 10;
-  r.vel.set(...m.v); r.th = m.th; r.gear = m.g; r.hp = m.hp;
+  r.vel.set(...m.v); r.th = m.th; r.gear = m.g; r.hp = m.hp; r.sa = +m.sa || 0;
   r.sm = typeof m.sm === 'string' && /^#[0-9a-f]{6}$/i.test(m.sm) ? m.sm : 0;
   r.st = Array.isArray(m.st) && m.st.length === 4 ? m.st.map((v) => Math.max(0, Math.min(40, v | 0))) : null;
   const lvOk = Array.isArray(m.lv) && typeof m.lv[0] === 'string' && m.lv.slice(1).every((c) => /^#[0-9a-f]{6}$/i.test(c));
@@ -602,10 +676,11 @@ function updateRemotes(dt) {
       if (r.sm && r.alive && Math.random() < dt * 33) { const T = TYPES[r.key], f = new THREE.Vector3(0, 0, 1).applyQuaternion(r.dq).multiplyScalar(T.len * 0.55); smokePuff(r.disp.x + f.x, r.disp.y + f.y, r.disp.z + f.z, r.sm, T); }
       const T = TYPES[r.key]; if (r.alive && r.hp !== undefined && r.hp < T.hp * 0.5 && Math.random() < dt * 20) particles.puff(r.disp.x, r.disp.y, r.disp.z, { s0: 2, s1: 14, life: 4, col: [0.15, 0.15, 0.15], a: 0.6 });
     }
-    r.label.visible = r.alive; r.label.position.copy(r.disp).y += (TYPES[r.key].mheight || 4) + 4;
+    r.label.visible = r.alive; r.label.position.copy(r.disp).y += (TYPES[r.key].mheight || 4) + 4; r.label.material.opacity = (r.sa || 0) < 25 ? 0.55 : 1;
     if (r.wreckT > 0) { r.wreckT -= dt; wreckFire(r.disp, dt); }
     // havada çarpışma
-    if (me.alive && r.alive && me.fm && !me.fm.onGround) {
+    const rg = world.groundAt(r.disp.x, r.disp.z, r.disp.y).y;
+    if (me.alive && r.alive && me.fm && !me.fm.onGround && (me.fm.age || 0) > 25 && (r.sa || 0) > 25 && (me.fm.agl || 0) > 60 && r.disp.y - rg > 60) {
       const rr = (Math.max(TYPES[r.key].len, TYPES[r.key].span) + Math.max(me.fm.T.len, me.fm.T.span)) * 0.3;
       if (r.disp.distanceTo(me.fm.pos) < rr) { me.killer = null; die(`${r.name} ile havada çarpıştın`); }
     }
@@ -646,7 +721,7 @@ function handle(m) {
       if (m.k === 'm' && m.tg === NET.myId) { flash('⚠ FÜZE GELİYOR! L ile isot fişeği at'); missileWarn = 4; }
       break;
     case 'hit':
-      if (m.to !== NET.myId || !me.alive) break;
+      if (m.to !== NET.myId || !me.alive || (me.fm.onGround && (me.fm.age || 0) < 30)) break;
       me.fm.hp -= m.dmg; me.killer = m.id; hurt = 0.4;
       if (me.fm.hp <= 0) die(`${remotes.get(m.id)?.name || 'Biri'} seni vurdu`);
       break;
@@ -702,7 +777,7 @@ let stateAcc = 0;
 function sendState(force) {
   if (!NET.on || !me.fm) return;
   const fm = me.fm;
-  send({ t: 's', n: me.name, k: me.key, p: arr(fm.pos), q: [+fm.q.x.toFixed(4), +fm.q.y.toFixed(4), +fm.q.z.toFixed(4), +fm.q.w.toFixed(4)], v: arr(fm.vel), th: +fm.throttle.toFixed(2), g: fm.gear ? 1 : 0, d: me.alive ? 0 : 1, hp: Math.round(fm.hp), lv: liveryOf(me.key), st: [me.nM, me.msl, me.nB, me.bombs], sm: me.smokeOn ? cfg(me.key).smoke : 0, fl: performance.now() - me.lastFlare < 1500 ? Math.round(performance.now() - me.lastFlare) : 0 });
+  send({ t: 's', n: me.name, k: me.key, p: arr(fm.pos), q: [+fm.q.x.toFixed(4), +fm.q.y.toFixed(4), +fm.q.z.toFixed(4), +fm.q.w.toFixed(4)], v: arr(fm.vel), sa: Math.min(99, Math.round(fm.age || 0)), th: +fm.throttle.toFixed(2), g: fm.gear ? 1 : 0, d: me.alive ? 0 : 1, hp: Math.round(fm.hp), lv: liveryOf(me.key), st: [me.nM, me.msl, me.nB, me.bombs], sm: me.smokeOn ? cfg(me.key).smoke : 0, fl: performance.now() - me.lastFlare < 1500 ? Math.round(performance.now() - me.lastFlare) : 0 });
 }
 $('solo').onclick = () => { leaveNet(); startGame(); };
 $('host').onclick = () => { leaveNet(); hostRoom(); };
@@ -870,7 +945,14 @@ function drawHUD(ctx, W, H, vr) {
     } }
   }
   ctx.strokeStyle = green; ctx.fillStyle = green;
-  if (T.guns && !vr) { ctx.beginPath(); ctx.arc(cx, cy, 4, 0, 7); ctx.stroke(); }
+  if (mouseMode() && !vr) {
+    const pa = _v.copy(camera.getWorldPosition(new THREE.Vector3())).addScaledVector(aim.dir, 2000).project(camera);
+    const pn = _v2.copy(fm.pos).addScaledVector(fm.fwd, 2000).project(camera);
+    if (pa.z < 1) { const x = (pa.x + 1) / 2 * W, y = (1 - pa.y) / 2 * H; ctx.strokeStyle = 'rgba(255,255,255,.85)'; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(x, y, 11, 0, 7); ctx.stroke(); }
+    if (pn.z < 1) { const x = (pn.x + 1) / 2 * W, y = (1 - pn.y) / 2 * H; ctx.strokeStyle = T.guns ? '#ffd36b' : '#86ffa8'; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(x - 9, y); ctx.lineTo(x + 9, y); ctx.moveTo(x, y - 9); ctx.lineTo(x, y + 9); ctx.stroke(); }
+    if (!locked()) { ctx.fillStyle = 'rgba(0,0,0,.55)'; ctx.fillRect(W / 2 - 170, H * 0.68 - 18, 340, 36); ctx.fillStyle = '#fff'; ctx.font = '600 16px Rajdhani, sans-serif'; ctx.textAlign = 'center'; ctx.fillText('Fareyle uçmak için ekrana tıkla', W / 2, H * 0.68); }
+    ctx.strokeStyle = green; ctx.fillStyle = green; ctx.lineWidth = 2 * s;
+  } else if (T.guns && !vr) { ctx.beginPath(); ctx.arc(cx, cy, 4, 0, 7); ctx.stroke(); }
   if (hitMarker > 0) { ctx.strokeStyle = '#fff'; ctx.lineWidth = 3; ctx.beginPath(); for (const [a, b] of [[-1, -1], [1, -1], [-1, 1], [1, 1]]) { ctx.moveTo(cx + a * 8, cy + b * 8); ctx.lineTo(cx + a * 18, cy + b * 18); } ctx.stroke(); }
   // mini harita
   drawMini(ctx, vr ? W - 330 : W - 230 * s - 12, vr ? H - 330 : H - 230 * s - 12, vr ? 300 : 230 * s);
@@ -915,6 +997,7 @@ function loop() {
       if (fm.hp < T.hp * 0.5) particles.puff(p.x - fm.fwd.x * T.len * 0.4, p.y, p.z - fm.fwd.z * T.len * 0.4, { s0: 2, s1: 16, life: 4, col: [0.15, 0.15, 0.15], a: 0.6 });
       if (T.kind === 'jet' && p.y > 7600 && fm.throttle > 0.3) for (const sd of [-1, 1]) particles.puff(p.x - fm.fwd.x * T.len * 0.6 + fm.right.x * sd * T.span * 0.25, p.y - fm.fwd.y * T.len * 0.6, p.z - fm.fwd.z * T.len * 0.6 + fm.right.z * sd * T.span * 0.25, { s0: 1.5, s1: 12, life: 12, col: [1, 1, 1], a: 0.55, drag: 0.1, rise: 0 });
       if (fm.G > 4.5 && p.y < 3000 && T.kind === 'jet') for (const sd of [-1, 1]) particles.puff(p.x + fm.right.x * sd * T.span * 0.48, p.y + fm.right.y * sd * T.span * 0.48, p.z + fm.right.z * sd * T.span * 0.48, { s0: 0.6, s1: 2.5, life: 0.5, col: [1, 1, 1], a: 0.5, drag: 0, rise: 0 });
+      const M = fm.mach; if (M > 0.93 && M < 1.04 && p.y < 6000) for (let i = 0; i < 8; i++) { const a = i / 8 * 6.283, r = Math.max(T.mspan || T.span, 4) * 0.28; particles.puff(p.x + (fm.right.x * Math.cos(a) + fm.up.x * Math.sin(a)) * r, p.y + (fm.right.y * Math.cos(a) + fm.up.y * Math.sin(a)) * r, p.z + (fm.right.z * Math.cos(a) + fm.up.z * Math.sin(a)) * r, { vx: fm.vel.x * 0.92, vy: fm.vel.y * 0.92, vz: fm.vel.z * 0.92, s0: r * 0.7, s1: r * 1.1, life: 0.12, col: [1, 1, 1], a: 0.5, drag: 0, rise: 0 }); }
       if (fm.onGround && fm.speed > 20 && T.kind !== 'heli' && Math.random() < 0.3) particles.puff(p.x, p.y - T.gearH, p.z, { s0: 1, s1: 6, life: 1.2, col: [0.7, 0.7, 0.7], a: 0.25 });
       if (T.kind === 'heli' && (fm.agl || 99) < 25 && fm.throttle > 0.3) { const a = Math.random() * 6.28, r = T.span * (0.6 + Math.random() * 0.5); const g = world.groundAt(p.x, p.z, p.y); particles.puff(p.x + Math.cos(a) * r, g.y + 0.5, p.z + Math.sin(a) * r, { vx: Math.cos(a) * 14, vz: Math.sin(a) * 14, s0: 2, s1: 9, life: 1.4, col: g.water ? [0.9, 0.95, 1] : [0.6, 0.57, 0.5], a: 0.35 }); }
     }
@@ -946,7 +1029,7 @@ function loop() {
     hctx.setTransform(dpr, 0, 0, dpr, 0, 0); drawHUD(hctx, W, H, false);
   }
   audio.update({ kind: fm ? fm.T.kind : 'jet', throttle: playing && fm ? fm.throttle : 0, ab: fm && fm.T.ab && fm.throttle > 0.96, speed: playing && fm ? fm.speed : 0, dead: !playing || !me.alive, stall: fm && fm.stalled && me.alive, firing: firing && playing, cockpit: camMode === 1 || renderer.xr.isPresenting });
-  if (!window.__noRender) renderer.render(scene, camera);
+  if (!window.__noRender) { if (composer && !renderer.xr.isPresenting) composer.render(dt); else renderer.render(scene, camera); }
 }
-addEventListener('resize', () => { camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix(); renderer.setSize(innerWidth, innerHeight); });
-window.__gnyc = { me, remotes, camera, scene, TYPES, NET, loop, keys, inp, bigBoom, respawn, get world() { return world; }, get playing() { return playing; } };
+addEventListener('resize', () => { camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix(); renderer.setSize(innerWidth, innerHeight); if (composer) { composer.setSize(innerWidth, innerHeight); } });
+window.__gnyc = { me, remotes, camera, scene, TYPES, NET, loop, keys, inp, bigBoom, respawn, aim, get world() { return world; }, get playing() { return playing; } };

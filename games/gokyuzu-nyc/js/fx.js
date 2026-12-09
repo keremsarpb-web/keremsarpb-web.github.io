@@ -109,17 +109,31 @@ export class Particles {
 
 // Kümülüs bulutları
 export function makeClouds(scene, half, cover = 1) {
-  const n = Math.floor(260 * cover), per = 14;
-  const b = new Billboards(n * per, 'smoke'); let k = 0;
+  const n = Math.floor(430 * cover), per = 22, R = Math.min(half * 3.2, 95000);
+  const b = new Billboards(n * per, 'smoke'); let k = 0; const nrm = [], base = [];
   for (let i = 0; i < n; i++) {
-    const cx = (Math.random() * 2 - 1) * half * 1.4, cz = (Math.random() * 2 - 1) * half * 1.4, cy = 1500 + Math.random() * 900, sz = 250 + Math.random() * 500;
+    const cx = (Math.random() * 2 - 1) * R, cz = (Math.random() * 2 - 1) * R, cy = 1400 + Math.random() * 1100, sz = 220 + Math.random() * 560;
     for (let j = 0; j < per; j++) {
-      const dx = (Math.random() - 0.5) * sz * 1.6, dz = (Math.random() - 0.5) * sz * 1.6, dy = Math.random() * sz * 0.45;
-      const shade = 0.72 + 0.28 * (dy / (sz * 0.45));
-      b.set(k++, cx + dx, cy + dy, cz + dz, sz * (0.55 + Math.random() * 0.6), shade, shade, shade * 1.02, 0.85, Math.random() * 6.28);
+      // kümülüs: düz taban, kabarık tepe
+      const a = Math.random() * 6.283, rr = Math.sqrt(Math.random()) * sz * 0.85;
+      const dx = Math.cos(a) * rr * 1.25, dz = Math.sin(a) * rr, dy = Math.pow(Math.random(), 0.7) * sz * 0.55 * (1 - rr / (sz * 1.1));
+      const s = sz * (0.5 + Math.random() * 0.55) * (1 - dy / (sz * 1.4));
+      const v = [dx / sz, (dy - sz * 0.18) / sz * 1.6, dz / sz], l = Math.hypot(...v) || 1;
+      nrm.push(v[0] / l, v[1] / l, v[2] / l); base.push(dy / (sz * 0.55));
+      b.set(k++, cx + dx, cy + dy, cz + dz, s, 1, 1, 1, 0.82, Math.random() * 6.28);
     }
   }
   b.commit(k); b.mesh.renderOrder = 2; scene.add(b.mesh);
+  // güneşe bakan taraf parlak, alt ve gölge tarafı mavi-gri
+  b.relight = (sun, tint = [1, 1, 1]) => {
+    const c = b.col.array, sh = [0.55, 0.6, 0.7];
+    for (let i = 0; i < k; i++) {
+      const d = Math.max(0, nrm[i * 3] * sun.x + nrm[i * 3 + 1] * sun.y + nrm[i * 3 + 2] * sun.z);
+      const l = Math.min(1, 0.35 + 0.55 * d + 0.35 * base[i]);
+      for (let ch = 0; ch < 3; ch++) c[i * 4 + ch] = (sh[ch] + (1.08 - sh[ch]) * l) * tint[ch];
+    }
+    b.col.needsUpdate = true;
+  };
   return b;
 }
 

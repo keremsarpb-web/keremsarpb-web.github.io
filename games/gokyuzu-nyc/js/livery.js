@@ -42,7 +42,13 @@ function hook(m, u) {
   m.onBeforeCompile = (sh) => {
     Object.assign(sh.uniforms, u);
     sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 lvP;').replace('#include <begin_vertex>', '#include <begin_vertex>\nlvP = (modelMatrix * vec4(transformed, 1.0)).xyz; lvP = (lvInv * vec4(lvP, 1.0)).xyz;').replace('#include <common>', '#include <common>\nuniform mat4 lvInv;');
-    sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\n' + GLSL).replace('#include <color_fragment>', '#include <color_fragment>\ndiffuseColor.rgb *= lvColor();');
+    sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\n' + GLSL).replace('#include <color_fragment>', `#include <color_fragment>
+diffuseColor.rgb *= lvColor();
+{ vec3 q = lvP * lvScale; vec2 g = vec2(q.z * 0.9, abs(q.x) * 1.3 + q.y * 0.4);
+  vec2 f = abs(fract(g) - 0.5); vec2 w = fwidth(g) * 1.2 + 0.006;
+  float line = 1.0 - min(smoothstep(0.5 - w.x, 0.5, f.x) + smoothstep(0.5 - w.y, 0.5, f.y), 1.0);
+  float fade = clamp(1.0 - max(fwidth(g.x), fwidth(g.y)) * 4.0, 0.0, 1.0);
+  diffuseColor.rgb *= 1.0 - (1.0 - line) * 0.22 * fade; }`);
   };
   m.customProgramCacheKey = () => 'livery1';
 }
