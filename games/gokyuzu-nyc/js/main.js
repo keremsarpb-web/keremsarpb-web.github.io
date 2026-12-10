@@ -13,6 +13,7 @@ import { Particles, makeClouds, fogUniforms, Audio } from './fx.js';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 import { applyLivery, updateLivery, PRESETS, PATTERNS, SMOKE } from './livery.js';
 import { CATS } from './fleet.js';
+import { isTouch, tc, setupTouch, showTouch, updateTouchButtons, goFullscreenLandscape } from './touch.js';
 
 const $ = (id) => document.getElementById(id);
 const D2R = Math.PI / 180;
@@ -220,7 +221,7 @@ function applyGfx() {
   renderer.setSize(innerWidth, innerHeight);
   composer = null; setupComposer(g === 'ultra' || g === 'high');
 }
-if (localStorage.getItem('gnyc-gfx')) $('gfx').value = localStorage.getItem('gnyc-gfx');
+if (localStorage.getItem('gnyc-gfx')) $('gfx').value = localStorage.getItem('gnyc-gfx'); else if (isTouch) $('gfx').value = 'low';
 $('ctrl').value = localStorage.getItem('gnyc-ctrl') || 'mouse';
 $('ctrl').onchange = () => localStorage.setItem('gnyc-ctrl', $('ctrl').value);
 applyGfx();
@@ -230,7 +231,7 @@ const me = { fm: null, mesh: null, key: null, name: '', spawn: null, alive: fals
 let playing = false, camMode = 0;
 
 async function startGame() {
-  audio.start();
+  audio.start(); goFullscreenLandscape();
   const name = ($('pname').value || 'Pilot').trim().slice(0, 16); me.name = name; localStorage.setItem('gnyc-name', name);
   setTime($('tod').value);
   $('menu').classList.add('hidden'); $('loading').classList.remove('hidden'); setLoad('UÇAK MODELİ İNDİRİLİYOR…', 0.5);
@@ -323,6 +324,7 @@ function readInput(dt) {
   let ty = k('KeyE') - k('KeyQ');
   let thr = k('ShiftLeft') + k('ShiftRight') - k('KeyZ') - k('KeyX') + (mm ? k('KeyW') - k('KeyS') : 0);
   let fire = k('Space') || (mm && aim.mouse.l), brake = k('KeyB');
+  if (tc.active) { ty += tc.lx; thr -= tc.ly * 1.6; if (!mm) { tr += tc.rx; tp += tc.ry; } if (tc.fire) fire = true; if (tc.brake) brake = 1; }
   const manual = { p: tp !== 0, r: tr !== 0, y: ty !== 0 };
   // kumanda
   for (const gp of navigator.getGamepads ? navigator.getGamepads() : []) {
@@ -821,7 +823,7 @@ vrHud.position.set(0, -0.05, -1.25); vrHud.renderOrder = 100; vrHud.visible = fa
 renderer.xr.addEventListener('sessionstart', () => { vrHud.visible = true; sun.castShadow = false; flash('VR: sağ çubuk = lövye, sol çubuk = gaz/dümen, tetik = ateş'); });
 renderer.xr.addEventListener('sessionend', () => { vrHud.visible = false; applyGfx(); });
 
-function showHUD(on) { hudCanvas.style.display = on ? 'block' : 'none'; $('topbtns').classList.toggle('hidden', !on); if (!on) $('help').classList.add('hidden'); }
+function showHUD(on) { showTouch(on && !renderer.xr.isPresenting); hudCanvas.style.display = on ? 'block' : 'none'; $('topbtns').classList.toggle('hidden', !on || isTouch); if (!on) $('help').classList.add('hidden'); }
 showHUD(false);
 $('helpcard').innerHTML = `<h1 style="font-size:34px">PİLOT <span>KILAVUZU</span></h1><div class="keys" style="font-size:14px;margin-top:10px">
 <b>Kalkış:</b> Shift ile gazı %100'e getir. Hız göstergesi kalkış hızına (Vr) gelince <kbd>S</kbd> ile burnu yavaşça kaldır. Havalanınca <kbd>G</kbd> ile iniş takımını topla.<br>
@@ -838,7 +840,7 @@ $('helpcard').innerHTML = `<h1 style="font-size:34px">PİLOT <span>KILAVUZU</spa
 function drawHUD(ctx, W, H, vr) {
   ctx.clearRect(0, 0, W, H);
   const fm = me.fm; if (!fm || !playing) return;
-  const green = vr ? '#7dff9a' : '#86ffa8', cx = W / 2, cy = H / 2, s = vr ? 1.25 : Math.min(1.2, Math.max(0.75, H / 900));
+  const green = vr ? '#7dff9a' : '#86ffa8', cx = W / 2, cy = H / 2, s = vr ? 1.25 : Math.min(1.2, Math.max(isTouch ? 0.55 : 0.75, H / 900));
   ctx.save(); ctx.lineWidth = 2 * s; ctx.strokeStyle = green; ctx.fillStyle = green; ctx.shadowColor = 'rgba(0,0,0,.8)'; ctx.shadowBlur = 4;
   ctx.font = `600 ${16 * s}px Rajdhani, sans-serif`; ctx.textBaseline = 'middle';
   const ias = fm.ias * KT, alt = fm.pos.y * FT, vs = fm.vel.y * 196.85, T = fm.T;
@@ -950,12 +952,12 @@ function drawHUD(ctx, W, H, vr) {
     const pn = _v2.copy(fm.pos).addScaledVector(fm.fwd, 2000).project(camera);
     if (pa.z < 1) { const x = (pa.x + 1) / 2 * W, y = (1 - pa.y) / 2 * H; ctx.strokeStyle = 'rgba(255,255,255,.85)'; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(x, y, 11, 0, 7); ctx.stroke(); }
     if (pn.z < 1) { const x = (pn.x + 1) / 2 * W, y = (1 - pn.y) / 2 * H; ctx.strokeStyle = T.guns ? '#ffd36b' : '#86ffa8'; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(x - 9, y); ctx.lineTo(x + 9, y); ctx.moveTo(x, y - 9); ctx.lineTo(x, y + 9); ctx.stroke(); }
-    if (!locked()) { ctx.fillStyle = 'rgba(0,0,0,.55)'; ctx.fillRect(W / 2 - 170, H * 0.68 - 18, 340, 36); ctx.fillStyle = '#fff'; ctx.font = '600 16px Rajdhani, sans-serif'; ctx.textAlign = 'center'; ctx.fillText('Fareyle uçmak için ekrana tıkla', W / 2, H * 0.68); }
+    if (!locked() && !isTouch) { ctx.fillStyle = 'rgba(0,0,0,.55)'; ctx.fillRect(W / 2 - 170, H * 0.68 - 18, 340, 36); ctx.fillStyle = '#fff'; ctx.font = '600 16px Rajdhani, sans-serif'; ctx.textAlign = 'center'; ctx.fillText('Fareyle uçmak için ekrana tıkla', W / 2, H * 0.68); }
     ctx.strokeStyle = green; ctx.fillStyle = green; ctx.lineWidth = 2 * s;
   } else if (T.guns && !vr) { ctx.beginPath(); ctx.arc(cx, cy, 4, 0, 7); ctx.stroke(); }
   if (hitMarker > 0) { ctx.strokeStyle = '#fff'; ctx.lineWidth = 3; ctx.beginPath(); for (const [a, b] of [[-1, -1], [1, -1], [-1, 1], [1, 1]]) { ctx.moveTo(cx + a * 8, cy + b * 8); ctx.lineTo(cx + a * 18, cy + b * 18); } ctx.stroke(); }
   // mini harita
-  drawMini(ctx, vr ? W - 330 : W - 230 * s - 12, vr ? H - 330 : H - 230 * s - 12, vr ? 300 : 230 * s);
+  drawMini(ctx, vr ? W - 330 : isTouch ? 10 : W - 230 * s - 12, vr ? H - 330 : isTouch ? 44 : H - 230 * s - 12, vr ? 300 : isTouch ? Math.min(150, H * 0.32) : 230 * s);
   if (hurt > 0 && !vr) { ctx.fillStyle = `rgba(255,0,0,${hurt * 0.5})`; ctx.fillRect(0, 0, W, H); }
   ctx.restore();
 }
@@ -976,7 +978,7 @@ function drawMini(ctx, x, y, size) {
 }
 
 // ---------------- Ana döngü ----------------
-const clock = new THREE.Clock(); let acc = 0, effAcc = 0, beaconT = 0;
+const clock = new THREE.Clock(); let acc = 0, effAcc = 0, beaconT = 0, touchAcc = 0;
 function loop() {
   const dt = window.__forceDt || Math.min(clock.getDelta(), 0.05);
   if (!world) return;
@@ -1011,6 +1013,7 @@ function loop() {
   updateBooms(dt);
   renderPreview(dt);
   if (shake > 0.01 && !renderer.xr.isPresenting) camera.position.add(_v.set((Math.random() - 0.5) * shake, (Math.random() - 0.5) * shake, (Math.random() - 0.5) * shake));
+  touchAcc += dt; if (touchAcc > 0.25 && playing && fm) { touchAcc = 0; updateTouchButtons({ guns: fm.T.guns && me.ammo > 0, msl: me.msl, bombs: me.bombs, flares: me.flares, gear: !fm.T.fixedGear && fm.T.kind !== 'heli', flaps: !!fm.T.flapCL }); }
   stateAcc += dt; if (stateAcc > 1 / 15) { stateAcc = 0; if (playing) sendState(); }
   particles.update(dt, camera.position);
   // gökyüzü, güneş, gölge kamerası oyuncuyu takip eder
@@ -1033,3 +1036,9 @@ function loop() {
 }
 addEventListener('resize', () => { camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix(); renderer.setSize(innerWidth, innerHeight); if (composer) { composer.setSize(innerWidth, innerHeight); } });
 window.__gnyc = { me, remotes, camera, scene, TYPES, NET, loop, keys, inp, bigBoom, respawn, aim, get world() { return world; }, get playing() { return playing; } };
+
+// ---------------- Dokunmatik ----------------
+setupTouch({ mouseMode, aim: aimRotate, missile: fireMissile, bomb: dropBomb, flare: dropFlares, key: keyAction, menu: toMenu });
+{ const d = document.createElement('div'); d.style.cssText = 'margin-top:14px;display:flex;gap:10px;justify-content:center';
+  d.innerHTML = '<button id="respawnBtn" style="pointer-events:auto">YENİDEN DOĞ</button><button id="menuBtn" class="sec" style="pointer-events:auto">MENÜ</button>';
+  $('crash').appendChild(d); $('respawnBtn').onclick = () => respawn(); $('menuBtn').onclick = () => toMenu(); }

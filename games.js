@@ -1,10 +1,10 @@
 // KSB Games oyun listesi: ana sayfa (index.html) ve kaydırmalı akış (kaydir.html) bu listeyi okur.
 // genre: aksiyon | korku | rahat | bulmaca · fit: 'land' = yatay ekran için yapılmış (masaüstünde geniş çerçeve)
 window.KSB_GAMES = [
-  { id: 'gokyuzu-nyc', title: 'Gökyüzü NYC', genre: 'aksiyon', label: 'Uçuş simülatörü · Online · VR', plat: ['Tarayıcı', 'Kumanda', 'VR'], fit: 'land',
+  { id: 'gokyuzu-nyc', title: 'Gökyüzü NYC', genre: 'aksiyon', label: 'Uçuş simülatörü · Online · VR', plat: ['Tarayıcı', 'Telefon', 'Kumanda', 'VR'], fit: 'land',
     pitch: 'New York üzerinde gerçekçi uçuş: 20 sivil uçak, 40 savaş uçağı (F-22, Su-57, TF KAAN, B-2, SR-71, Spitfire…) ve 3 helikopter. War Thunder gibi fareyle uç. Hangarda boyanı, kamuflajını ve mühimmatını seç. JFK pistinden kalk, Manhattan gökdelenlerinin arasından geç, Özgürlük Heykeli’nin etrafında dön. 200 km’lik harita, gerçek uçuş fiziği, her şeye çarpışma. F-16 ile bomba bırak: dev patlamalar binaları, kuleleri ve köprüleri yıkar. Oda koduyla arkadaşlarınla online uç ya da VR gözlükle kokpite gir.',
     keys: [['Fare', 'nişan al, uçak döner'], ['Sol tık', 'top'], ['W / S', 'gaz'], ['A / D', 'yatış'], ['G', 'takım'], ['F', 'flap'], ['Boşluk', 'top'], ['N', 'bomba'], ['K', 'duman'], ['C', 'kamera']],
-    note: 'Online için ODA KUR, arkadaşların kodu yazıp KATIL’a bassın. VR için oyunu gözlüğün tarayıcısında aç ve VR’A GİR’e bas.',
+    note: 'Telefonda sol joystick gaz ve dümen, sağ tarafı kaydırarak nişan al. Online için ODA KUR, arkadaşların kodu yazıp KATIL’a bassın. VR için oyunu gözlüğün tarayıcısında aç ve VR’A GİR’e bas.',
     web: true },
   { id: 'pastel-mech', title: 'Pastel Mech Atölyesi', genre: 'aksiyon', label: 'Maket mech · Online', plat: ['Tarayıcı', 'Windows', 'Mac'], fit: 'land',
     pitch: 'Maket kitini plastik çerçeveden kopar, parçaları tık diye birleştir, pastel renklere boya. Sonra kokpite gir: botlarla antrenman yap ya da oda koduyla arkadaşlarınla savaş. Jet çantayla uç, kanatla süzül, baloncuk topuyla vur.',
