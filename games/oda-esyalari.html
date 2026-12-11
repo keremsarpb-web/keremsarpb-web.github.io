@@ -1,0 +1,392 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Odamdaki Eşyalar – KSB Games</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@600;800&family=Nunito:wght@400;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE: sıcak, oyuncu, çocuk odası
+   IDEA: bir oyuncak rafı / kelime kartı kutusu
+   PICTURE: küçük resimli kartlardan oluşan raf; dokununca açılan büyük kart
+   COLOUR and TYPE: sıcak sarı zemin, koyu lacivert mürekkep, mercan vurgu; Baloo 2 + Nunito
+   LAYOUT: üstte başlık ve arama, altında küçük kart ızgarası, alttan açılan kart */
+:root{color-scheme:light dark;--bg:light-dark(#fff4d6,#1d1a2e);--card:light-dark(#ffffff,#2b2742);--ink:light-dark(#22204a,#f4efe0);--soft:light-dark(#6b6790,#b8b2d6);--acc:#ff5a5f;--sup:light-dark(#ffd65a,#4b4380);--line:light-dark(#f0dca6,#3a3558)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Nunito,system-ui,sans-serif;overflow-x:clip}
+h1,h2,.en{font-family:"Baloo 2",Nunito,system-ui,sans-serif}
+button{font:inherit;color:inherit;cursor:pointer}
+button:focus-visible,input:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+header{padding:20px max(4vw,14px) 8px;max-width:1100px;margin:0 auto}
+h1{font-size:clamp(30px,6vw,44px);line-height:1.05;margin:0 0 4px}
+.sub{margin:0 0 14px;color:var(--soft)}
+.bar{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+.bar input{flex:1 1 200px;font-size:16px;padding:11px 14px;border-radius:14px;border:2px solid var(--line);background:var(--card);color:var(--ink);min-height:44px}
+.pill{min-height:44px;padding:0 16px;border-radius:14px;border:2px solid var(--line);background:var(--card);font-weight:700}
+.wallet{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:12px}
+.buddy{display:flex;align-items:center;gap:8px;min-height:52px;padding:4px 14px 4px 6px;border-radius:30px;border:2px solid var(--line);background:var(--card);font-weight:800}
+.buddy #bEmo{font-size:34px;line-height:1;display:inline-block;animation:bob 2.4s ease-in-out infinite}
+@keyframes bob{50%{transform:translateY(-4px) rotate(-4deg)}}
+.pts{font-family:"Baloo 2",sans-serif;font-weight:800;font-size:24px;background:var(--sup);border-radius:30px;padding:6px 16px;white-space:nowrap}
+.pts.pop{animation:pop .5s}
+@keyframes pop{40%{transform:scale(1.3)}}
+.pill.go{background:var(--acc);border-color:var(--acc);color:#fff}
+.pill[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+</style>
+<header>
+  <div class="wallet">
+    <button class="buddy" id="buddy" aria-label="Karakterim"><span id="bEmo">🥚</span><span id="bName">Henüz karakterin yok</span></button>
+    <span class="pts" id="pts" aria-label="Puanım">⭐ 0</span>
+  </div>
+  <h1>Odamdaki eşyalar</h1>
+  <p class="sub">Bir resme dokun, İngilizcesini gör ve dinle. 📷 ile kendi eşyanın fotoğrafını koy.</p>
+  <div class="bar">
+    <input id="q" type="search" placeholder="Ara: yatak, chair…" aria-label="Eşya ara">
+    <button class="pill" id="showEn" aria-pressed="false">İngilizceyi göster</button>
+    <button class="pill go" id="startQuiz">🎯 Teste gir</button>
+    <button class="pill" id="shopBtn">🏪 Karakterler</button>
+  </div>
+</header>
+
+<style>
+main{max-width:1100px;margin:0 auto;padding:10px max(4vw,14px) 40px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(104px,1fr));gap:10px}
+.c{position:relative;background:var(--card);border:2px solid var(--line);border-radius:18px;padding:8px 6px 8px;text-align:center;box-shadow:0 3px 0 var(--line);transition:transform .15s}
+.c:active{transform:scale(.96)}
+.c .pic{width:64px;height:64px;margin:2px auto 4px;display:grid;place-items:center;font-size:44px;line-height:1;border-radius:12px;overflow:hidden;background:var(--sup)}
+.c .pic img{width:100%;height:100%;object-fit:cover}
+.c .tr{font-size:13px;color:var(--soft);display:block}
+.c .en{font-size:17px;font-weight:800;display:block;line-height:1.1;min-height:19px}
+.grid:not(.on) .c .en{visibility:hidden}
+.c .me{position:absolute;top:5px;right:6px;font-size:11px;background:var(--acc);color:#fff;border-radius:8px;padding:0 5px}
+.empty{color:var(--soft);padding:30px 0}
+.note{font-size:13px;color:var(--soft);margin-top:18px}
+</style>
+<main>
+  <div class="grid" id="grid"></div>
+  <p class="empty" id="empty" hidden>Bu isimde bir eşya yok.</p>
+  <p class="note">Fotoğraflar sadece bu cihazda, bu tarayıcıda saklanır.</p>
+</main>
+
+<style>
+.veil{position:fixed;inset:0;background:#0007;display:grid;place-items:end center;z-index:9}
+.veil[hidden]{display:none}
+.sheet{max-height:94vh;overflow-y:auto;width:min(520px,100%);background:var(--card);border-radius:26px 26px 0 0;padding:18px 18px calc(18px + env(safe-area-inset-bottom));text-align:center;animation:up .22s ease-out}
+@keyframes up{from{transform:translateY(40px);opacity:0}}
+@media(min-width:600px){.veil{place-items:center}.sheet{border-radius:26px}}
+.big{width:150px;height:150px;margin:4px auto 10px;border-radius:22px;background:var(--sup);display:grid;place-items:center;font-size:104px;overflow:hidden}
+.big img{width:100%;height:100%;object-fit:cover}
+.sheet .en{font-size:clamp(38px,10vw,52px);line-height:1.05;margin:0;color:var(--acc)}
+.sheet .tr{margin:2px 0 14px;color:var(--soft);font-size:17px}
+.acts{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.acts button,.acts label{min-height:48px;border-radius:14px;border:2px solid var(--line);background:var(--bg);font-weight:700;display:flex;align-items:center;justify-content:center;gap:6px;cursor:pointer;padding:0 8px}
+.acts .main{grid-column:1/-1;background:var(--ink);color:var(--bg);border-color:var(--ink);font-size:18px}
+.acts input{position:absolute;width:1px;height:1px;opacity:0}
+.nav{display:flex;justify-content:space-between;margin-top:10px}
+.nav button{min-height:44px;min-width:44px;border:0;background:none;font-weight:700;color:var(--soft)}
+.trw{display:inline-flex;align-items:center;gap:6px}
+.mini{min-width:44px;min-height:44px;border-radius:12px;border:2px solid var(--line);background:var(--bg);font-size:13px;font-weight:800;display:inline-flex;align-items:center;justify-content:center;gap:3px;padding:0 8px;flex:none}
+.sents{text-align:start;margin:16px 0 4px;border-top:2px dashed var(--line);padding-top:12px}
+.sents h3{font-family:"Baloo 2",sans-serif;font-size:20px;margin:0 0 8px}
+.s{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 8px;align-items:center;padding:8px 10px;border-radius:14px;background:var(--bg);margin-bottom:8px}
+.s .e{font-weight:800;font-size:17px;line-height:1.25}
+.s .t{color:var(--soft);font-size:15px;line-height:1.25}
+.chk{margin:10px 0 0;padding:12px;border-radius:16px;background:var(--sup);font-weight:700;font-size:16px}
+.chk p{margin:0}
+.chk.good{background:light-dark(#d9f5e5,#1f4031)}
+.chk.bad{background:light-dark(#ffe1e1,#4a2430)}
+.chk .stars{font-size:28px;display:block}
+.chkB{display:flex;gap:8px;margin-top:10px}
+.chkB button,.chkB label{flex:1;min-height:46px;border-radius:12px;border:2px solid var(--line);background:var(--card);font-weight:700;display:flex;align-items:center;justify-content:center;cursor:pointer;position:relative}
+.chkB input{position:absolute;width:1px;height:1px;opacity:0}
+.msg{min-height:20px;font-size:13px;color:var(--soft);margin:8px 0 0}
+</style>
+<div class="veil" id="veil" hidden>
+  <div class="sheet" role="dialog" aria-modal="true" aria-labelledby="sEn">
+    <div class="big" id="sPic"></div>
+    <h2 class="en" id="sEn"></h2>
+    <p class="tr"><span class="trw"><span id="sTr"></span><button class="mini" id="sayTr" aria-label="Türkçesini dinle">🔊 TR</button></span></p>
+    <div class="acts">
+      <button class="main" id="say">🔊 İngilizcesini dinle</button>
+      <label>📷 Fotoğraf çek<input type="file" accept="image/*" capture="environment" id="cam"></label>
+      <label>🖼️ Galeriden seç<input type="file" accept="image/*" id="gal"></label>
+      <button id="reset" hidden>↩︎ Eski resme dön</button>
+      <button id="close">Kapat</button>
+    </div>
+    <p class="msg" id="msg"></p>
+    <div class="chk" id="chk" hidden>
+      <p id="chkT"></p>
+      <div class="chkB" id="chkB" hidden><button id="useAny">Yine de koy (puansız)</button><label>📷 Tekrar çek<input type="file" accept="image/*" capture="environment" id="cam2"></label></div>
+    </div>
+    <div class="sents"><h3>Cümle kuralım</h3><div id="sList"></div></div>
+    <div class="nav"><button id="prev" aria-label="Önceki">‹ Önceki</button><button id="next" aria-label="Sonraki">Sonraki ›</button></div>
+  </div>
+</div>
+
+<style>
+.quiz{position:fixed;inset:0;background:var(--bg);z-index:10;overflow-y:auto;padding:16px max(4vw,14px) calc(24px + env(safe-area-inset-bottom))}
+.quiz[hidden]{display:none}
+.qin{max-width:560px;margin:0 auto;text-align:center}
+.qtop{display:flex;justify-content:space-between;align-items:center;gap:10px;font-weight:700}
+.qtop button{min-height:44px;padding:0 14px;border-radius:14px;border:2px solid var(--line);background:var(--card);font-weight:700}
+.prog{height:10px;border-radius:6px;background:var(--line);margin:12px 0 18px;overflow:hidden}
+.prog i{display:block;height:100%;background:var(--acc);transition:width .3s}
+.ask{font-size:17px;color:var(--soft);margin:0 0 10px}
+.spk{width:120px;height:120px;border-radius:50%;border:0;background:var(--ink);color:var(--bg);font-size:54px;box-shadow:0 6px 0 var(--line)}
+.spk:active{transform:translateY(3px)}
+.hint{min-height:44px;margin:10px 0 14px;border:0;background:none;color:var(--soft);font-weight:700;text-decoration:underline}
+.hintw{font-family:"Baloo 2",sans-serif;font-size:30px;font-weight:800;color:var(--acc);min-height:42px;margin:0 0 8px}
+.opts{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.opt{background:var(--card);border:3px solid var(--line);border-radius:22px;padding:12px 6px;display:grid;place-items:center;gap:6px;transition:transform .15s}
+.opt .pic{width:min(120px,34vw);aspect-ratio:1;border-radius:16px;overflow:hidden;background:var(--sup);display:grid;place-items:center;font-size:min(76px,22vw)}
+.opt .pic img{width:100%;height:100%;object-fit:cover}
+.opt .tr{font-size:14px;color:var(--soft)}
+.opt.ok{border-color:#2fb36b;background:light-dark(#e3f8ec,#1f4031)}
+.opt.no{border-color:var(--acc);animation:shake .3s}
+@keyframes shake{25%{transform:translateX(-6px)}75%{transform:translateX(6px)}}
+.fb{min-height:30px;font-weight:800;font-size:20px;margin:14px 0 6px}
+.nextq{min-height:52px;padding:0 28px;border-radius:16px;border:0;background:var(--acc);color:#fff;font-weight:800;font-size:18px}
+.score{font-family:"Baloo 2",sans-serif;font-size:72px;line-height:1;margin:20px 0 6px;color:var(--acc)}
+.miss{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;margin:12px 0 20px}
+.miss span{background:var(--card);border:2px solid var(--line);border-radius:12px;padding:6px 10px;font-weight:700}
+</style>
+<div class="quiz" id="quiz" hidden>
+  <div class="qin">
+    <div class="qtop"><span id="qNum">Soru 1 / 10</span><span id="qPts">⭐ 0</span><button id="qExit">Çık</button></div>
+    <div class="prog"><i id="qBar" style="width:0"></i></div>
+    <div id="qPlay">
+      <p class="ask">Dinle ve doğru eşyaya dokun</p>
+      <button class="spk" id="qSay" aria-label="Kelimeyi tekrar dinle">🔊</button><br>
+      <button class="hint" id="qHint">Kelimeyi yazılı göster</button>
+      <p class="hintw" id="qWord"></p>
+      <div class="opts" id="qOpts"></div>
+      <p class="fb" id="qFb" aria-live="polite"></p>
+      <button class="nextq" id="qNext" hidden>Sonraki →</button>
+    </div>
+    <div id="qEnd" hidden>
+      <p class="ask">Test bitti!</p>
+      <p class="score" id="qScore"></p>
+      <p id="qMsg" style="font-size:18px;font-weight:700"></p>
+      <div class="miss" id="qMiss"></div>
+      <button class="nextq" id="qAgain">Yeniden oyna</button>
+    </div>
+  </div>
+</div>
+
+<style>
+.shop .grid2{display:grid;grid-template-columns:repeat(auto-fill,minmax(140px,1fr));gap:12px;margin-top:8px}
+.ch{background:var(--card);border:3px solid var(--line);border-radius:22px;padding:12px 8px;text-align:center;display:grid;gap:4px;justify-items:center}
+.ch .em{font-size:58px;line-height:1.1}
+.ch.lock .em{filter:grayscale(1) brightness(.6);opacity:.55}
+.ch.sel{border-color:var(--acc)}
+.ch b{font-family:"Baloo 2",sans-serif;font-size:19px;line-height:1.1}
+.ch small{color:var(--soft);font-size:14px}
+.ch button{min-height:44px;width:100%;border-radius:12px;border:0;font-weight:800;background:var(--ink);color:var(--bg);margin-top:4px}
+.ch button:disabled{background:var(--line);color:var(--soft);cursor:default}
+.ch.sel button{background:var(--acc);color:#fff}
+.how{background:var(--card);border-radius:16px;padding:10px 14px;margin:6px 0 4px;text-align:start;font-size:15px}
+</style>
+<div class="quiz shop" id="shop" hidden>
+  <div class="qin">
+    <div class="qtop"><span style="font-family:'Baloo 2',sans-serif;font-size:26px">Karakterler</span><span class="pts" id="pts2">⭐ 0</span><button id="shopX">Çık</button></div>
+    <div class="how">⭐ Puan kazanmak için: eşyanın fotoğrafını çek (doğruysa 10–30 puan) ya da testte ilk denemede bil (5 puan).</div>
+    <div class="grid2" id="chars"></div>
+  </div>
+</div>
+
+<script>
+{
+const items=[
+["bed","Bed","Yatak","🛏️"],["chair","Chair","Sandalye","🪑"],["sofa","Sofa","Kanepe","🛋️"],["door","Door","Kapı","🚪"],
+["window","Window","Pencere","🪟"],["mirror","Mirror","Ayna","🪞"],["clock","Clock","Saat","🕰️"],["bulb","Light bulb","Ampul","💡"],
+["teddy","Teddy bear","Oyuncak ayı","🧸"],["book","Book","Kitap","📕"],["pencil","Pencil","Kurşun kalem","✏️"],["scissors","Scissors","Makas","✂️"],
+["computer","Computer","Bilgisayar","💻"],["tv","Television","Televizyon","📺"],["phone","Phone","Telefon","📱"],["keyboard","Keyboard","Klavye","⌨️"],
+["ball","Ball","Top","⚽"],["toothbrush","Toothbrush","Diş fırçası","🪥"],["soap","Soap","Sabun","🧼"],["bathtub","Bathtub","Küvet","🛁"],
+["cup","Cup","Fincan","☕"],["plate","Plate","Tabak","🍽️"],["spoon","Spoon","Kaşık","🥄"],["glass","Glass","Bardak","🥛"],
+["bottle","Bottle","Şişe","🧴"],["basket","Basket","Sepet","🧺"],["broom","Broom","Süpürge","🧹"],["bucket","Bucket","Kova","🪣"],
+["key","Key","Anahtar","🔑"],["umbrella","Umbrella","Şemsiye","☂️"],["shoes","Shoes","Ayakkabı","👟"],["socks","Socks","Çorap","🧦"],
+["tshirt","T-shirt","Tişört","👕"],["cap","Cap","Şapka","🧢"],["bag","Bag","Çanta","🎒"],["glasses","Glasses","Gözlük","👓"],
+["plant","Plant","Bitki","🪴"],["box","Box","Kutu","📦"],["picture","Picture","Tablo","🖼️"],["candle","Candle","Mum","🕯️"]
+];
+// Türkçe "benim ...ım" hâlleri ve çoğul bilgileri
+const POS={bed:"yatağım",chair:"sandalyem",sofa:"kanepem",door:"kapım",window:"pencerem",mirror:"aynam",clock:"saatim",bulb:"ampulüm",teddy:"oyuncak ayım",book:"kitabım",pencil:"kurşun kalemim",scissors:"makasım",computer:"bilgisayarım",tv:"televizyonum",phone:"telefonum",keyboard:"klavyem",ball:"topum",toothbrush:"diş fırçam",soap:"sabunum",bathtub:"küvetim",cup:"fincanım",plate:"tabağım",spoon:"kaşığım",glass:"bardağım",bottle:"şişem",basket:"sepetim",broom:"süpürgem",bucket:"kovam",key:"anahtarım",umbrella:"şemsiyem",shoes:"ayakkabılarım",socks:"çoraplarım",tshirt:"tişörtüm",cap:"şapkam",bag:"çantam",glasses:"gözlüğüm",plant:"bitkim",box:"kutum",picture:"tablom",candle:"mumum"};
+const EN_PL=new Set(["scissors","shoes","socks","glasses"]);
+const TR_PL={shoes:"ayakkabılar",socks:"çoraplar"};
+const acc=s=>{const v=(s.match(/[aeıioöuü](?=[^aeıioöuü]*$)/)||["e"])[0];return s+({a:"ı",ı:"ı",e:"i",i:"i",o:"u",u:"u",ö:"ü",ü:"ü"})[v]};
+const cap1=s=>s.charAt(0).toLocaleUpperCase("tr")+s.slice(1);
+function sentences(it){
+  const [id,en,tr]=it,w=en==="T-shirt"?en:en.toLowerCase(),pl=EN_PL.has(id),a=/^[aeiou]/i.test(w)?"an":"a";
+  const base=TR_PL[id]||tr.toLocaleLowerCase("tr"),p=POS[id],tp=!!TR_PL[id];
+  return [
+    [pl?`These are ${w}.`:`This is ${a} ${w}.`, tp?`Bunlar ${base}.`:`Bu bir ${base}.`],
+    [pl?`These are my ${w}.`:`This is my ${w}.`, tp?`Bunlar benim ${p}.`:`Bu benim ${p}.`],
+    [pl?`Where are my ${w}?`:`Where is my ${w}?`, `${cap1(p)} nerede?`],
+    [pl?`I have ${w}.`:`I have ${a} ${w}.`, tp?`${cap1(p)} var.`:`Bir ${p} var.`],
+    [`I like my ${w}.`, `${cap1(acc(p))} seviyorum.`]
+  ];
+}
+const photos={};let db=null,cur=-1,shown=[];
+const $=id=>document.getElementById(id);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const pic=it=>photos[it[0]]?`<img src="${photos[it[0]]}" alt="${esc(it[2])}">`:`<span aria-hidden="true">${it[3]}</span>`;
+
+function render(){
+  const q=$("q").value.trim().toLocaleLowerCase("tr");
+  shown=items.map((it,i)=>i).filter(i=>!q||items[i][1].toLowerCase().includes(q)||items[i][2].toLocaleLowerCase("tr").includes(q));
+  $("grid").innerHTML=shown.map(i=>{const it=items[i];return `<button class="c" data-i="${i}" aria-label="${esc(it[2])}">${photos[it[0]]?'<span class="me">benim</span>':''}<span class="pic">${pic(it)}</span><span class="en">${esc(it[1])}</span><span class="tr">${esc(it[2])}</span></button>`}).join("");
+  $("empty").hidden=shown.length>0;
+}
+function speak(t,lang){try{speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(t);u.lang=lang||"en-US";u.rate=.85;speechSynthesis.speak(u)}catch(e){}}
+function open(i){cur=i;const it=items[i];$("sPic").innerHTML=pic(it);$("sEn").textContent=it[1];$("sTr").textContent=it[2];$("reset").hidden=!photos[it[0]];$("msg").textContent="";$("chk").hidden=true;pending=null;
+  $("sList").innerHTML=sentences(it).map(([e,t])=>`<div class="s"><span class="e">${esc(e)}</span><button class="mini" data-say="${esc(e)}" data-lang="en-US" aria-label="İngilizce dinle">🔊 EN</button><span class="t">${esc(t)}</span><button class="mini" data-say="${esc(t)}" data-lang="tr-TR" aria-label="Türkçe dinle">🔊 TR</button></div>`).join("");
+  $("veil").hidden=false;$("veil").querySelector(".sheet").scrollTop=0;speak(it[1])}
+function close(){$("veil").hidden=true;cur=-1}
+function step(d){if(cur<0)return;let p=shown.indexOf(cur);if(p<0)p=0;open(shown[(p+d+shown.length)%shown.length])}
+
+// IndexedDB
+function idb(){return new Promise(r=>{try{const q=indexedDB.open("odam",1);q.onupgradeneeded=()=>q.result.createObjectStore("p");q.onsuccess=()=>r(q.result);q.onerror=()=>r(null)}catch(e){r(null)}})}
+function put(k,v){try{if(!db)return;const t=db.transaction("p","readwrite").objectStore("p");v?t.put(v,k):t.delete(k)}catch(e){}}
+function loadAll(){return new Promise(r=>{try{if(!db)return r();const s=db.transaction("p").objectStore("p"),q=s.openCursor();q.onsuccess=()=>{const c=q.result;if(c){if(c.key==="_state"){try{Object.assign(st,JSON.parse(c.value))}catch(e){}}else photos[c.key]=c.value;c.continue()}else r()};q.onerror=()=>r()}catch(e){r()}})}
+
+function shrink(file){return new Promise((res,rej)=>{const u=URL.createObjectURL(file),im=new Image();im.onload=()=>{const m=480,s=Math.min(1,m/Math.min(im.width,im.height)),w=Math.round(im.width*s),h=Math.round(im.height*s),side=Math.min(w,h),cv=document.createElement("canvas");cv.width=cv.height=side;cv.getContext("2d").drawImage(im,(side-w)/2,(side-h)/2,w,h);URL.revokeObjectURL(u);const url=cv.toDataURL("image/jpeg",.82);cv.toBlob(b=>res({url,blob:b}),"image/jpeg",.82)};im.onerror=()=>{URL.revokeObjectURL(u);rej()};im.src=u})}
+
+// Puan ve durum
+const st={pts:0,best:{},own:[],buddy:null};
+function saveSt(){put("_state",JSON.stringify(st))}
+function showPts(pop){for(const id of ["pts","pts2"]){const el=$(id);el.textContent="⭐ "+st.pts;if(pop){el.classList.remove("pop");void el.offsetWidth;el.classList.add("pop")}}}
+function addPts(n){if(n<=0)return;st.pts+=n;saveSt();showPts(true)}
+
+// Fotoğraf kontrolü (Claude'a sorar)
+let sampleP=null,pending=null;
+function getSample(){if(!sampleP)sampleP=(window.claude&&claude.use?claude.use("sample"):Promise.resolve(null)).catch(()=>null);return sampleP}
+function chk(cls,html,showB){const c=$("chk");c.hidden=false;c.className="chk "+(cls||"");$("chkT").innerHTML=html;$("chkB").hidden=!showB}
+function savePhoto(i,url){photos[items[i][0]]=url;put(items[i][0],url);render();if(cur===i){$("sPic").innerHTML=pic(items[i]);$("reset").hidden=false}}
+async function onFile(e){
+  const f=e.target.files&&e.target.files[0];e.target.value="";if(!f||cur<0)return;
+  const i=cur,it=items[i];pending=null;$("msg").textContent="";
+  chk("","Fotoğraf hazırlanıyor…",false);
+  let ph;try{ph=await shrink(f)}catch(err){chk("bad","Bu fotoğraf açılamadı, başka bir tane dene.",false);return}
+  if(cur===i)$("sPic").innerHTML=`<img src="${ph.url}" alt="">`;
+  const s=await getSample();
+  if(cur===i)chk("",`🔍 Bakıyorum… Bu gerçekten bir <b>${esc(it[1])}</b> mi?`,false);
+  const prompt=`You check photos for a children's English-learning app. The child was asked to take a photo of: "${it[1]}" (Turkish: "${it[2]}"). Look at the image. Is a ${it[1]} clearly visible in it (it may be the main subject or clearly shown)? Be kind but honest: real objects, toy versions or a partial but recognizable view count; a drawing on paper or a totally different object does not. Reply with ONLY this JSON: {"match": true or false, "confidence": number 0-100, "seen_en": "very short English name of the main thing you see", "seen_tr": "the same in simple Turkish"}`;
+  try{
+    const r=s?await s.json(prompt,{images:[ph.blob],modelTier:"quick"}):await localCheck(it,ph.url,()=>{if(cur===i)chk("","🧠 Yapay zekâ hazırlanıyor… (ilk seferde biraz sürer)",false)});
+    if(cur!==i&&!(r.match||r.unsure))return;
+    if(r&&r.unsure&&!r.match){
+      const old=st.best[it[0]]||0,gain=Math.max(0,10-old);st.best[it[0]]=Math.max(old,10);savePhoto(i,ph.url);addPts(gain);saveSt();
+      if(cur===i)chk("good",`<span class="stars">⭐</span>Bu eşyayı tanımakta zorlanıyorum ama sana güveniyorum 🙂<br>${gain?`+${gain} puan!`:"Bu eşyadan puanını zaten almıştın."}`,false);
+    }else if(r&&r.match){
+      const c=Math.max(0,Math.min(100,+r.confidence||0)),stars=c>=85?3:c>=60?2:1,p=stars*10,old=st.best[it[0]]||0,gain=Math.max(0,p-old);
+      st.best[it[0]]=Math.max(old,p);savePhoto(i,ph.url);addPts(gain);saveSt();
+      if(cur===i){chk("good",`<span class="stars">${"⭐".repeat(stars)}</span>Evet! Bu bir <b>${esc(it[1])}</b> 🎉<br>${gain?`+${gain} puan kazandın!`:"Bu eşyadan alabileceğin puanı zaten almıştın."}${stars<3?"<br><small>Daha net, yakından çekersen daha çok yıldız alırsın.</small>":""}`,false);speak(`Yes! This is ${/^[aeiou]/i.test(it[1])?"an":"a"} ${it[1]}!`)}
+    }else{
+      pending={i,url:ph.url};
+      if(cur===i){$("sPic").innerHTML=pic(it);
+      chk("bad",`🤔 Hmm, bu bir <b>${esc(it[1])}</b> gibi görünmüyor.<br>Ben bunu görüyorum: <b>${esc(r&&(r.seen_tr||r.seen_en)||"başka bir şey")}</b>${r&&r.seen_tr&&r.seen_en?` (${esc(r.seen_en)})`:""}`,true)}
+    }
+  }catch(err){
+    const code=err&&err.code;
+    if(code==="rate_limited"){if(cur===i){$("sPic").innerHTML=pic(it);chk("bad","Çok hızlı denedik 🙂 Biraz bekleyip tekrar çek.",false)}return}
+    if(code==="not_granted")sampleP=Promise.resolve(null);
+    savePhoto(i,ph.url);if(cur===i)chk("","Fotoğrafın kaydedildi ✓<br><small>Bu sefer kontrol edemedim, puan verilmedi.</small>",false);
+  }
+}
+// Telefonda çalışan yapay zekâ (TensorFlow.js + MobileNet) — Claude dışında, ör. GitHub Pages'te kullanılır
+const KW={bed:["four-poster","crib","cradle","quilt","studio couch","pillow"],chair:["chair","throne","rocker"],sofa:["studio couch","day bed"],door:["sliding door","door"],window:["window"],mirror:["mirror"],clock:["clock","stopwatch"],bulb:["lamp","spotlight","lampshade"],teddy:["teddy"],book:["book jacket","comic book","binder","library"],pencil:["pencil","ballpoint","fountain pen"],scissors:["scissors","letter opener"],computer:["computer","laptop","notebook","monitor","screen"],tv:["television","screen","monitor","home theater"],phone:["telephone","cellphone","ipod","pay-phone"],keyboard:["keyboard","typewriter","space bar","mouse"],ball:["ball","baseball"],toothbrush:["toothbrush"],soap:["soap","lotion"],bathtub:["tub","bath"],cup:["cup","mug","espresso"],plate:["plate","platter","tray"],spoon:["spoon","ladle"],glass:["glass","goblet"],bottle:["bottle","lotion","water jug"],basket:["basket","hamper"],broom:["broom","swab"],bucket:["bucket","pail"],key:["padlock"],umbrella:["umbrella"],shoes:["shoe","loafer","clog","sandal","boot","sneaker"],socks:["sock"],tshirt:["jersey","t-shirt","sweatshirt"],cap:["cap","hat","bonnet","sombrero","helmet"],bag:["backpack","purse","mailbag","bag"],glasses:["sunglass","glasses","loupe"],plant:["pot","vase","daisy"],box:["carton","crate","box","packet","chest"],picture:["frame","window screen"],candle:["candle"]};
+const HARD=new Set(["door","mirror","bulb","pencil","scissors","toothbrush","soap","key","cap","picture"]);
+let netP=null;
+function addScript(src){return new Promise((res,rej)=>{const s=document.createElement("script");s.src=src;s.onload=res;s.onerror=rej;document.head.appendChild(s)})}
+function loadNet(){if(!netP)netP=addScript("https://cdn.jsdelivr.net/npm/@tensorflow/tfjs@4.22.0/dist/tf.min.js").then(()=>addScript("https://cdn.jsdelivr.net/npm/@tensorflow-models/mobilenet@2.1.1/dist/mobilenet.min.js")).then(()=>mobilenet.load({version:2,alpha:1})).catch(e=>{netP=null;throw e});return netP}
+async function localCheck(it,url,onLoading){
+  if(!netP)onLoading&&onLoading();
+  const net=await loadNet();
+  const img=new Image();img.src=url;await img.decode();
+  const preds=await net.classify(img,10),kw=KW[it[0]]||[];
+  let best=0;for(const p of preds){const n=p.className.toLowerCase();if(kw.some(k=>n.includes(k)))best=Math.max(best,p.probability)}
+  const top=(preds[0]&&preds[0].className.split(",")[0])||"";
+  if(best>0)return{match:true,confidence:best>=.4?90:best>=.12?70:40};
+  return{match:false,unsure:HARD.has(it[0]),seen_en:top};
+}
+$("useAny").addEventListener("click",()=>{if(!pending)return;savePhoto(pending.i,pending.url);pending=null;chk("","Fotoğraf kondu (puansız).",false)});
+$("cam2").addEventListener("change",onFile);
+
+// Karakterler
+const CH=[["dog","🐶","Köpek","Dog",30],["cat","🐱","Kedi","Cat",30],["rabbit","🐰","Tavşan","Rabbit",50],["frog","🐸","Kurbağa","Frog",50],["fox","🦊","Tilki","Fox",80],["panda","🐼","Panda","Panda",100],["penguin","🐧","Penguen","Penguin",120],["lion","🦁","Aslan","Lion",150],["owl","🦉","Baykuş","Owl",180],["unicorn","🦄","Tek boynuzlu at","Unicorn",220],["robot","🤖","Robot","Robot",260],["dino","🦖","Dinozor","Dinosaur",300],["dragon","🐲","Ejderha","Dragon",350],["alien","👽","Uzaylı","Alien",400]];
+function art(e){return /^[aeiou]/i.test(e)?"an":"a"}
+function showBuddy(){const c=CH.find(x=>x[0]===st.buddy);$("bEmo").textContent=c?c[1]:"🥚";$("bName").textContent=c?`${c[2]} · ${c[3]}`:"Henüz karakterin yok"}
+function renderShop(){
+  $("chars").innerHTML=CH.map(([id,em,tr,en,price])=>{const own=st.own.includes(id),sel=st.buddy===id;
+    return `<div class="ch${own?"":" lock"}${sel?" sel":""}"><span class="em" aria-hidden="true">${em}</span><b>${esc(en)}</b><small>${esc(tr)}</small>${own?`<button data-sel="${id}">${sel?"Seçili ✓":"Seç"}</button>`:`<button data-buy="${id}" ${st.pts<price?"disabled":""}>${st.pts<price?`🔒 ${price} ⭐`:`Al · ${price} ⭐`}</button>`}</div>`}).join("");
+  showPts(false);
+}
+$("chars").addEventListener("click",e=>{
+  const b=e.target.closest("button");if(!b)return;
+  const id=b.dataset.buy||b.dataset.sel,c=CH.find(x=>x[0]===id);if(!c)return;
+  if(b.dataset.buy){if(st.pts<c[4]||st.own.includes(id))return;st.pts-=c[4];st.own.push(id);st.buddy=id;saveSt();speak(`Hello! I am your new ${c[3].toLowerCase()}!`)}
+  else{st.buddy=id;saveSt();speak(`Hi! I am ${art(c[3])} ${c[3].toLowerCase()}.`)}
+  renderShop();showBuddy();
+});
+$("shopBtn").addEventListener("click",()=>{renderShop();$("shop").hidden=false});
+$("shopX").addEventListener("click",()=>{$("shop").hidden=true});
+$("buddy").addEventListener("click",()=>{const c=CH.find(x=>x[0]===st.buddy);if(c)speak(`Hi! I am ${art(c[3])} ${c[3].toLowerCase()}.`);else{renderShop();$("shop").hidden=false}});
+
+$("grid").addEventListener("click",e=>{const b=e.target.closest(".c");if(b)open(+b.dataset.i)});
+$("q").addEventListener("input",render);
+$("showEn").addEventListener("click",e=>{const on=e.currentTarget.getAttribute("aria-pressed")!=="true";e.currentTarget.setAttribute("aria-pressed",on);e.currentTarget.textContent=on?"İngilizceyi gizle":"İngilizceyi göster";$("grid").classList.toggle("on",on)});
+$("say").addEventListener("click",()=>cur>=0&&speak(items[cur][1]));
+$("sayTr").addEventListener("click",()=>cur>=0&&speak(items[cur][2],"tr-TR"));
+$("sList").addEventListener("click",e=>{const b=e.target.closest("[data-say]");if(b)speak(b.dataset.say,b.dataset.lang)});
+$("cam").addEventListener("change",onFile);$("gal").addEventListener("change",onFile);
+$("reset").addEventListener("click",()=>{if(cur<0)return;const i=cur;delete photos[items[i][0]];put(items[i][0],null);render();open(i)});
+$("close").addEventListener("click",close);
+$("prev").addEventListener("click",()=>step(-1));$("next").addEventListener("click",()=>step(1));
+$("veil").addEventListener("click",e=>{if(e.target.id==="veil")close()});
+document.addEventListener("keydown",e=>{if($("veil").hidden)return;if(e.key==="Escape")close();if(e.key==="ArrowRight")step(1);if(e.key==="ArrowLeft")step(-1)});
+
+// Test
+const N=10;let qList=[],qi=0,pts=0,first=true,done=false,missed=[];
+const shuffle=a=>{a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
+function startQuiz(){qList=shuffle(items.map((x,i)=>i)).slice(0,N);qi=0;pts=0;missed=[];$("quiz").hidden=false;$("qEnd").hidden=true;$("qPlay").hidden=false;ask()}
+function ask(){
+  const t=qList[qi];first=true;done=false;
+  const opts=shuffle([t,...shuffle(items.map((x,i)=>i).filter(i=>i!==t)).slice(0,3)]);
+  $("qNum").textContent=`Soru ${qi+1} / ${N}`;$("qPts").textContent="⭐ "+pts;$("qBar").style.width=(qi/N*100)+"%";
+  $("qWord").textContent="";$("qFb").textContent="";$("qNext").hidden=true;
+  $("qOpts").innerHTML=opts.map(i=>`<button class="opt" data-i="${i}" aria-label="${esc(items[i][2])}"><span class="pic">${pic(items[i])}</span><span class="tr">${esc(items[i][2])}</span></button>`).join("");
+  speak(items[t][1]);
+}
+function pick(b){
+  if(done)return;const i=+b.dataset.i,t=qList[qi];
+  if(i===t){done=true;b.classList.add("ok");if(first){pts++;addPts(5)}$("qPts").textContent="⭐ "+pts;
+    $("qWord").textContent=items[t][1];$("qFb").textContent=first?"Harika! 🎉":"Doğru! 👍";speak(items[t][1]);
+    $("qNext").hidden=false;$("qNext").textContent=qi===N-1?"Sonucu gör →":"Sonraki →";$("qNext").focus()}
+  else{if(first)missed.push(t);first=false;b.classList.add("no");b.disabled=true;$("qFb").textContent="Bir daha dene 🙂";setTimeout(()=>speak(items[t][1]),350)}
+}
+function finish(){
+  $("qBar").style.width="100%";$("qPlay").hidden=true;$("qEnd").hidden=false;
+  $("qScore").textContent=`${pts} / ${N}`;
+  $("qMsg").textContent=pts===N?"Mükemmel, hepsi doğru! 🏆":pts>=7?"Çok iyi! 🌟":pts>=4?"Güzel, biraz daha çalışalım 💪":"Kartlara bakıp tekrar deneyelim 📚";
+  $("qMiss").innerHTML=missed.length?`<p style="width:100%;margin:0;color:var(--soft)">Tekrar çalış:</p>`+missed.map(i=>`<span>${items[i][3]} ${esc(items[i][1])} · ${esc(items[i][2])}</span>`).join(""):"";
+}
+$("startQuiz").addEventListener("click",startQuiz);
+$("qAgain").addEventListener("click",startQuiz);
+$("qExit").addEventListener("click",()=>{$("quiz").hidden=true;try{speechSynthesis.cancel()}catch(e){}});
+$("qSay").addEventListener("click",()=>speak(items[qList[qi]][1]));
+$("qHint").addEventListener("click",()=>{$("qWord").textContent=items[qList[qi]][1]});
+$("qOpts").addEventListener("click",e=>{const b=e.target.closest(".opt");if(b)pick(b)});
+$("qNext").addEventListener("click",()=>{qi++;qi<N?ask():finish()});
+
+render();
+idb().then(d=>{db=d;return loadAll()}).then(()=>{render();showPts(false);showBuddy()});
+}
+</script>
+</body>
+</html>
