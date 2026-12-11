@@ -38,6 +38,9 @@ h1{font-size:clamp(30px,6vw,44px);line-height:1.05;margin:0 0 4px}
 .pts.pop{animation:pop .5s}
 @keyframes pop{40%{transform:scale(1.3)}}
 .pill.go{background:var(--acc);border-color:var(--acc);color:#fff}
+.pill.ex{display:inline-flex;align-items:center;cursor:pointer;position:relative;background:var(--sup);border-color:var(--sup)}
+.pill.ex input{position:absolute;width:1px;height:1px;opacity:0}
+.trIn{display:flex;gap:8px;margin:0 0 12px}.trIn input{flex:1;font-size:16px;padding:10px 12px;border-radius:12px;border:2px solid var(--line);background:var(--bg);color:var(--ink);min-height:44px}.trIn button{min-height:44px;padding:0 14px;border-radius:12px;border:0;background:var(--ink);color:var(--bg);font-weight:800}
 .pill[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
 </style>
 <header>
@@ -52,6 +55,7 @@ h1{font-size:clamp(30px,6vw,44px);line-height:1.05;margin:0 0 4px}
     <button class="pill" id="showEn" aria-pressed="false">İngilizceyi göster</button>
     <button class="pill go" id="startQuiz">🎯 Teste gir</button>
     <button class="pill" id="shopBtn">🏪 Karakterler</button>
+    <label class="pill ex">🔍 Araştır<input type="file" accept="image/*" capture="environment" id="exIn"></label>
   </div>
 </header>
 
@@ -113,6 +117,7 @@ main{max-width:1100px;margin:0 auto;padding:10px max(4vw,14px) 40px}
     <div class="big" id="sPic"></div>
     <h2 class="en" id="sEn"></h2>
     <p class="tr"><span class="trw"><span id="sTr"></span><button class="mini" id="sayTr" aria-label="Türkçesini dinle">🔊 TR</button></span></p>
+    <div class="trIn" id="trIn" hidden><input id="trName" placeholder="Türkçesi ne? (yazabilirsin)" aria-label="Türkçe adı"><button id="trSave">Kaydet</button></div>
     <div class="acts">
       <button class="main" id="say">🔊 İngilizcesini dinle</button>
       <label>📷 Fotoğraf çek<input type="file" accept="image/*" capture="environment" id="cam"></label>
@@ -196,7 +201,7 @@ main{max-width:1100px;margin:0 auto;padding:10px max(4vw,14px) 40px}
 <div class="quiz shop" id="shop" hidden>
   <div class="qin">
     <div class="qtop"><span style="font-family:'Baloo 2',sans-serif;font-size:26px">Karakterler</span><span class="pts" id="pts2">⭐ 0</span><button id="shopX">Çık</button></div>
-    <div class="how">⭐ Puan kazanmak için: eşyanın fotoğrafını çek (doğruysa 10–30 puan) ya da testte ilk denemede bil (5 puan).</div>
+    <div class="how">⭐ Puan kazanmak için: eşyanın fotoğrafını çek (doğruysa 10–30 puan) ya da testte ilk denemede bil (5 puan). 🔍 Araştır ile yeni bir eşya bulursan 15 puan.</div>
     <div class="grid2" id="chars"></div>
   </div>
 </div>
@@ -222,6 +227,7 @@ const TR_PL={shoes:"ayakkabılar",socks:"çoraplar"};
 const acc=s=>{const v=(s.match(/[aeıioöuü](?=[^aeıioöuü]*$)/)||["e"])[0];return s+({a:"ı",ı:"ı",e:"i",i:"i",o:"u",u:"u",ö:"ü",ü:"ü"})[v]};
 const cap1=s=>s.charAt(0).toLocaleUpperCase("tr")+s.slice(1);
 function sentences(it){
+  if(CUST[it[0]])return custSents(it);
   const [id,en,tr]=it,w=en==="T-shirt"?en:en.toLowerCase(),pl=EN_PL.has(id),a=/^[aeiou]/i.test(w)?"an":"a";
   const base=TR_PL[id]||tr.toLocaleLowerCase("tr"),p=POS[id],tp=!!TR_PL[id];
   return [
@@ -244,8 +250,8 @@ function render(){
   $("empty").hidden=shown.length>0;
 }
 function speak(t,lang){try{speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(t);u.lang=lang||"en-US";u.rate=.85;speechSynthesis.speak(u)}catch(e){}}
-function open(i){cur=i;const it=items[i];$("sPic").innerHTML=pic(it);$("sEn").textContent=it[1];$("sTr").textContent=it[2];$("reset").hidden=!photos[it[0]];$("msg").textContent="";$("chk").hidden=true;pending=null;
-  $("sList").innerHTML=sentences(it).map(([e,t])=>`<div class="s"><span class="e">${esc(e)}</span><button class="mini" data-say="${esc(e)}" data-lang="en-US" aria-label="İngilizce dinle">🔊 EN</button><span class="t">${esc(t)}</span><button class="mini" data-say="${esc(t)}" data-lang="tr-TR" aria-label="Türkçe dinle">🔊 TR</button></div>`).join("");
+function open(i){cur=i;const it=items[i];$("sPic").innerHTML=pic(it);$("sEn").textContent=it[1];$("sTr").textContent=it[2];const cu=CUST[it[0]];$("reset").hidden=!cu&&!photos[it[0]];$("reset").textContent=cu?"🗑️ Bu eşyayı sil":"↩︎ Eski resme dön";$("trIn").hidden=!cu||!!it[2];$("sayTr").hidden=!it[2];$("msg").textContent="";$("chk").hidden=true;pending=null;
+  $("sList").innerHTML=sentences(it).map(([e,t])=>`<div class="s"><span class="e">${esc(e)}</span><button class="mini" data-say="${esc(e)}" data-lang="en-US" aria-label="İngilizce dinle">🔊 EN</button><span class="t">${esc(t)}</span>${t?`<button class="mini" data-say="${esc(t)}" data-lang="tr-TR" aria-label="Türkçe dinle">🔊 TR</button>`:""}</div>`).join("");
   $("veil").hidden=false;$("veil").querySelector(".sheet").scrollTop=0;speak(it[1])}
 function close(){$("veil").hidden=true;cur=-1}
 function step(d){if(cur<0)return;let p=shown.indexOf(cur);if(p<0)p=0;open(shown[(p+d+shown.length)%shown.length])}
@@ -253,7 +259,7 @@ function step(d){if(cur<0)return;let p=shown.indexOf(cur);if(p<0)p=0;open(shown[
 // IndexedDB
 function idb(){return new Promise(r=>{try{const q=indexedDB.open("odam",1);q.onupgradeneeded=()=>q.result.createObjectStore("p");q.onsuccess=()=>r(q.result);q.onerror=()=>r(null)}catch(e){r(null)}})}
 function put(k,v){try{if(!db)return;const t=db.transaction("p","readwrite").objectStore("p");v?t.put(v,k):t.delete(k)}catch(e){}}
-function loadAll(){return new Promise(r=>{try{if(!db)return r();const s=db.transaction("p").objectStore("p"),q=s.openCursor();q.onsuccess=()=>{const c=q.result;if(c){if(c.key==="_state"){try{Object.assign(st,JSON.parse(c.value))}catch(e){}}else photos[c.key]=c.value;c.continue()}else r()};q.onerror=()=>r()}catch(e){r()}})}
+function loadAll(){return new Promise(r=>{try{if(!db)return r();const s=db.transaction("p").objectStore("p"),q=s.openCursor();q.onsuccess=()=>{const c=q.result;if(c){if(c.key==="_state"){try{Object.assign(st,JSON.parse(c.value))}catch(e){}}else if(c.key==="_custom"){try{loadCust(JSON.parse(c.value))}catch(e){}}else photos[c.key]=c.value;c.continue()}else r()};q.onerror=()=>r()}catch(e){r()}})}
 
 function shrink(file){return new Promise((res,rej)=>{const u=URL.createObjectURL(file),im=new Image();im.onload=()=>{const m=480,s=Math.min(1,m/Math.min(im.width,im.height)),w=Math.round(im.width*s),h=Math.round(im.height*s),side=Math.min(w,h),cv=document.createElement("canvas");cv.width=cv.height=side;cv.getContext("2d").drawImage(im,(side-w)/2,(side-h)/2,w,h);URL.revokeObjectURL(u);const url=cv.toDataURL("image/jpeg",.82);cv.toBlob(b=>res({url,blob:b}),"image/jpeg",.82)};im.onerror=()=>{URL.revokeObjectURL(u);rej()};im.src=u})}
 
@@ -345,11 +351,55 @@ $("say").addEventListener("click",()=>cur>=0&&speak(items[cur][1]));
 $("sayTr").addEventListener("click",()=>cur>=0&&speak(items[cur][2],"tr-TR"));
 $("sList").addEventListener("click",e=>{const b=e.target.closest("[data-say]");if(b)speak(b.dataset.say,b.dataset.lang)});
 $("cam").addEventListener("change",onFile);$("gal").addEventListener("change",onFile);
-$("reset").addEventListener("click",()=>{if(cur<0)return;const i=cur;delete photos[items[i][0]];put(items[i][0],null);render();open(i)});
+$("reset").addEventListener("click",()=>{if(cur<0)return;const i=cur;if(CUST[items[i][0]]){delCust(i);return}delete photos[items[i][0]];put(items[i][0],null);render();open(i)});
 $("close").addEventListener("click",close);
 $("prev").addEventListener("click",()=>step(-1));$("next").addEventListener("click",()=>step(1));
 $("veil").addEventListener("click",e=>{if(e.target.id==="veil")close()});
 document.addEventListener("keydown",e=>{if($("veil").hidden)return;if(e.key==="Escape")close();if(e.key==="ArrowRight")step(1);if(e.key==="ArrowLeft")step(-1)});
+
+// Araştır: herhangi bir eşyanın fotoğrafını çek, yeni kart oluştur
+const CUST={};
+function saveCust(){put("_custom",JSON.stringify(items.filter(x=>CUST[x[0]]).map(x=>({id:x[0],en:x[1],tr:x[2],emoji:x[3],pl:!!CUST[x[0]].pl,s:CUST[x[0]].s||null}))))}
+function loadCust(list){for(const c of list||[]){if(!c||!c.id||!c.en||CUST[c.id])continue;CUST[c.id]={pl:!!c.pl,s:c.s||null};items.push([c.id,String(c.en),String(c.tr||""),String(c.emoji||"🔎")])}}
+function custSents(it){
+  const c=CUST[it[0]];if(c.s&&c.s.length)return c.s;
+  const w=it[1].toLowerCase(),a=/^[aeiou]/i.test(w)?"an":"a",t=it[2].toLocaleLowerCase("tr"),pl=c.pl;
+  return [[pl?`These are ${w}.`:`This is ${a} ${w}.`,t?`Bu bir ${t}.`:""],[pl?`Where are the ${w}?`:`Where is the ${w}?`,t?`${cap1(t)} nerede?`:""],[pl?`I can see ${w}.`:`I can see ${a} ${w}.`,t?`Bir ${t} görüyorum.`:""],[`I like this ${w}.`,""]];
+}
+function delCust(i){const id=items[i][0];delete CUST[id];delete photos[id];put(id,null);items.splice(i,1);saveCust();close();render()}
+const clean=(v,n)=>String(v==null?"":v).replace(/[\u0000-\u001f<>]/g,"").trim().slice(0,n);
+async function identify(ph,onLoading){
+  const s=await getSample();
+  if(s){
+    const r=await s.json(`You help a Turkish child (about 6 years old) learn English. Look at the photo and name the ONE main everyday object in it that the child most likely wants to learn. Reply with ONLY this JSON: {"ok": true if an object is clearly visible (false if the photo is too dark, blurry or shows only a person's face), "en": "simple English noun, singular unless normally plural, lowercase (e.g. \\"water bottle\\")", "tr": "the Turkish noun, lowercase", "emoji": "one emoji that fits it best", "plural": true or false, "sentences": five pairs [English, Turkish] of very short simple sentences about this object for a child, in this order: "This is a ...", "This is my ...", "Where is my ...?", "I have a ...", "I like my ..." (adapt for plurals), with natural, correct Turkish including the right suffixes, "why_tr": "if ok is false, one short friendly Turkish sentence saying why"}`,{images:[ph.blob],modelTier:"quick"});
+    if(!r||!r.ok||!r.en)return{ok:false,why:clean(r&&r.why_tr,120)};
+    const sents=Array.isArray(r.sentences)?r.sentences.filter(p=>Array.isArray(p)&&p[0]).slice(0,5).map(p=>[clean(p[0],120),clean(p[1],120)]):null;
+    return{ok:true,en:clean(r.en,40),tr:clean(r.tr,40),emoji:clean(r.emoji,8)||"🔎",pl:!!r.plural,s:sents&&sents.length?sents:null};
+  }
+  if(!netP)onLoading&&onLoading();
+  const net=await loadNet();const img=new Image();img.src=ph.url;await img.decode();
+  const p=(await net.classify(img,3))[0];
+  if(!p||p.probability<.15)return{ok:false,why:"Ne olduğundan emin olamadım. Eşyaya biraz daha yaklaşıp aydınlık bir yerde çek."};
+  return{ok:true,en:p.className.split(",")[0].trim(),tr:"",emoji:"🔎",pl:false,s:null};
+}
+async function onExplore(e){
+  const f=e.target.files&&e.target.files[0];e.target.value="";if(!f)return;
+  let ph;try{ph=await shrink(f)}catch(err){return}
+  cur=-1;$("veil").hidden=false;$("sPic").innerHTML=`<img src="${ph.url}" alt="">`;$("sEn").textContent="🔍";$("sTr").textContent="";$("sayTr").hidden=true;$("trIn").hidden=true;$("sList").innerHTML="";$("reset").hidden=true;$("msg").textContent="";
+  chk("","🔍 Bu ne acaba? Bakıyorum…",false);
+  let r;try{r=await identify(ph,()=>chk("","🧠 Yapay zekâ hazırlanıyor… (ilk seferde biraz sürer)",false))}catch(err){r={ok:false,why:err&&err.code==="rate_limited"?"Çok hızlı denedik 🙂 Biraz bekleyip tekrar çek.":"Şu an bakamadım, biraz sonra tekrar dene."}}
+  const live=!$("veil").hidden&&cur===-1;
+  if(!r.ok){if(live){$("sEn").textContent="🤔";chk("bad",esc(r.why||"Ne olduğunu anlayamadım, tekrar çeker misin?"),false)}return}
+  const name=r.en.charAt(0).toUpperCase()+r.en.slice(1),key=r.en.toLowerCase();
+  const old=items.findIndex(x=>x[1].toLowerCase()===key);
+  if(old>=0){if(!photos[items[old][0]])savePhoto(old,ph.url);if(live){open(old);chk("good",`Bunu zaten biliyoruz: <b>${esc(items[old][1])}</b> 😊`,false)}return}
+  const id="x"+Date.now().toString(36);CUST[id]={pl:r.pl,s:r.s};items.push([id,name,r.tr,r.emoji]);photos[id]=ph.url;put(id,ph.url);saveCust();addPts(15);render();
+  if(!live)return;
+  open(items.length-1);
+  chk("good",`<span class="stars">🎉</span>Yeni bir eşya buldun: <b>${esc(name)}</b>!<br>+15 puan kazandın.${r.tr?"":"<br><small>Türkçesini bilmiyorum, istersen yukarıya yaz.</small>"}`,false);
+}
+$("exIn").addEventListener("change",onExplore);
+$("trSave").addEventListener("click",()=>{if(cur<0)return;const v=clean($("trName").value,40);if(!v)return;items[cur][2]=v;saveCust();render();$("trName").value="";open(cur)});
 
 // Test
 const N=10;let qList=[],qi=0,pts=0,first=true,done=false,missed=[];
