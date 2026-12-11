@@ -1,6 +1,11 @@
 // KSB Games oyun listesi: ana sayfa (index.html) ve kaydırmalı akış (kaydir.html) bu listeyi okur.
 // genre: aksiyon | korku | rahat | bulmaca · fit: 'land' = yatay ekran için yapılmış (masaüstünde geniş çerçeve)
 window.KSB_GAMES = [
+  { id: 'radar', title: 'Arduino Radar', genre: 'rahat', label: 'Arduino · Sensör radarı', plat: ['PC', 'Telefon'], fit: 'land',
+    pitch: 'Arduino, HC-SR04 mesafe sensörü ve SG90 servoyla yaptığımız radarın canlı ekranı. Servo durmadan sağa sola döner, yeşil tarama çizgisi cisimleri kırmızıyla işaretler, hedef görülünce lazer yanar. Ortamı öğrenir: bir şey hareket ederse alarm verir ve siren çalar. Cisimleri numaralandırır, hızlarını ölçer, yaklaşıyor mu uzaklaşıyor mu söyler. Arduino’n yoksa Demo ile dene.',
+    keys: [['Arduino’ya bağlan', 'USB ile canlı radar'], ['Demo', 'sahte veriyle dene'], ['Hız', 'tarama hızı'], ['Menzil', '30–400 cm']],
+    note: 'Arduino’ya bağlanmak için bilgisayarda Chrome veya Edge kullan ve Arduino IDE’deki Seri Port Ekranını kapat. Arduino kodu sayfadaki “Arduino kodunu indir” bağlantısında. Telefonda Demo modu çalışır.',
+    web: true },
   { id: 'gokyuzu-nyc', title: 'Gökyüzü NYC', genre: 'aksiyon', label: 'Uçuş simülatörü · 10 görev · Online · VR', plat: ['Tarayıcı', 'Telefon', 'Kumanda', 'VR'], fit: 'land',
     pitch: 'New York üzerinde gerçekçi uçuş: 20 sivil uçak, 40 savaş uçağı (F-22, Su-57, TF KAAN, B-2, SR-71, Spitfire…) ve 3 helikopter. 10 görev, yapay zekâ düşmanlar, yıldızlar ve rütbeler. Gerçek uydu görüntülü Türkiye ve Avrupa haritası. Kendi hava üssünü kur: pist, park eden filo, radar, SAM füzeleri, uçaksavar. War Thunder gibi fareyle uç. Hangarda boyanı, kamuflajını ve mühimmatını seç. JFK pistinden kalk, Manhattan gökdelenlerinin arasından geç, Özgürlük Heykeli’nin etrafında dön. 200 km’lik harita, gerçek uçuş fiziği, her şeye çarpışma. F-16 ile bomba bırak: dev patlamalar binaları, kuleleri ve köprüleri yıkar. Oda koduyla arkadaşlarınla online uç ya da VR gözlükle kokpite gir.',
     keys: [['Fare', 'nişan al, uçak döner'], ['Sol tık', 'top'], ['W / S', 'gaz'], ['A / D', 'yatış'], ['G', 'takım'], ['F', 'flap'], ['Boşluk', 'top'], ['N', 'bomba'], ['K', 'duman'], ['C', 'kamera']],
@@ -74,9 +79,4 @@ window.KSB_GAMES = [
     pitch: 'Odandaki 40 eşyanın İngilizcesini öğren: resme dokun, dinle, "Where is my bed?" gibi cümleleri Türkçesiyle duy. Kendi eşyanın fotoğrafını çek, yapay zekâ doğru mu diye baksın ve puan kazan, puanlarla karakter al.',
     keys: [['Dokun', 'İngilizcesini dinle'], ['📷', 'fotoğraf çek'], ['🎯', 'teste gir']],
     note: 'Telefonda oynamak en güzeli: fotoğrafı doğrudan kamerayla çekebilirsin.' },
-  { id: 'radar', title: 'Arduino Radar', genre: 'rahat', label: 'Arduino · Sensör radarı', plat: ['PC', 'Telefon'], fit: 'land',
-    pitch: 'Arduino, HC-SR04 mesafe sensörü ve SG90 servoyla yaptığımız radarın canlı ekranı. Servo durmadan sağa sola döner, yeşil tarama çizgisi cisimleri kırmızıyla işaretler, hedef görülünce lazer yanar. Ortamı öğrenir: bir şey hareket ederse alarm verir ve siren çalar. Cisimleri numaralandırır, hızlarını ölçer, yaklaşıyor mu uzaklaşıyor mu söyler. Arduino’n yoksa Demo ile dene.',
-    keys: [['Arduino’ya bağlan', 'USB ile canlı radar'], ['Demo', 'sahte veriyle dene'], ['Hız', 'tarama hızı'], ['Menzil', '30–400 cm']],
-    note: 'Arduino’ya bağlanmak için bilgisayarda Chrome veya Edge kullan ve Arduino IDE’deki Seri Port Ekranını kapat. Arduino kodu sayfadaki “Arduino kodunu indir” bağlantısında. Telefonda Demo modu çalışır.',
-    web: true },
 ];
