@@ -74,4 +74,9 @@ window.KSB_GAMES = [
     pitch: 'Odandaki 40 eşyanın İngilizcesini öğren: resme dokun, dinle, "Where is my bed?" gibi cümleleri Türkçesiyle duy. Kendi eşyanın fotoğrafını çek, yapay zekâ doğru mu diye baksın ve puan kazan, puanlarla karakter al.',
     keys: [['Dokun', 'İngilizcesini dinle'], ['📷', 'fotoğraf çek'], ['🎯', 'teste gir']],
     note: 'Telefonda oynamak en güzeli: fotoğrafı doğrudan kamerayla çekebilirsin.' },
+  { id: 'radar', title: 'Arduino Radar', genre: 'rahat', label: 'Arduino · Sensör radarı', plat: ['PC', 'Telefon'], fit: 'land',
+    pitch: 'Arduino, HC-SR04 mesafe sensörü ve SG90 servoyla yaptığımız radarın canlı ekranı. Servo durmadan sağa sola döner, yeşil tarama çizgisi cisimleri kırmızıyla işaretler, hedef görülünce lazer yanar. Ortamı öğrenir: bir şey hareket ederse alarm verir ve siren çalar. Cisimleri numaralandırır, hızlarını ölçer, yaklaşıyor mu uzaklaşıyor mu söyler. Arduino’n yoksa Demo ile dene.',
+    keys: [['Arduino’ya bağlan', 'USB ile canlı radar'], ['Demo', 'sahte veriyle dene'], ['Hız', 'tarama hızı'], ['Menzil', '30–400 cm']],
+    note: 'Arduino’ya bağlanmak için bilgisayarda Chrome veya Edge kullan ve Arduino IDE’deki Seri Port Ekranını kapat. Arduino kodu sayfadaki “Arduino kodunu indir” bağlantısında. Telefonda Demo modu çalışır.',
+    web: true },
 ];

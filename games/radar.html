@@ -1,0 +1,702 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Arduino Radar – KSB Games</title>
+<meta name="description" content="Arduino, HC-SR04 sensör ve SG90 servo ile yapılan radarın canlı ekranı: tarama, hedef, lazer, hareket alarmı ve hız ölçümü.">
+<link rel="icon" href="../favicon.svg" type="image/svg+xml">
+<style>
+  :root {
+    --bg: #020a05;
+    --panel: #06140b;
+    --line: #0f3b20;
+    --green: #39ff7a;
+    --green-dim: #1f8f47;
+    --red: #ff3b3b;
+    --text: #b6f5c9;
+    --muted: #5fa577;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; height: 100%; background: var(--bg); color: var(--text);
+    font-family: "Consolas", "Courier New", monospace; }
+  body { display: flex; flex-direction: column; }
+  header { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; padding: 10px 16px;
+    background: var(--panel); border-bottom: 1px solid var(--line); }
+  header h1 { font-size: 18px; margin: 0 12px 0 0; color: var(--green); letter-spacing: 2px; }
+  button, select { font: inherit; font-size: 14px; color: var(--text); background: #0a2414;
+    border: 1px solid var(--green-dim); border-radius: 6px; padding: 7px 12px; cursor: pointer; }
+  button:hover, select:hover { border-color: var(--green); }
+  button.active { background: var(--green-dim); color: #001a08; }
+  #durum { margin-left: auto; font-size: 13px; color: var(--muted); }
+  #durum.ok { color: var(--green); }
+  #durum.err { color: var(--red); }
+  main { flex: 1; display: flex; min-height: 0; }
+  #ekranKutu { flex: 1; position: relative; min-width: 0; }
+  canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
+  aside { width: 260px; padding: 16px; background: var(--panel); border-left: 1px solid var(--line);
+    display: flex; flex-direction: column; gap: 14px; overflow: auto; }
+  .kart { border: 1px solid var(--line); border-radius: 8px; padding: 10px 12px; }
+  .etiket { font-size: 12px; color: var(--muted); }
+  .deger { font-size: 30px; color: var(--green); }
+  #hedefKart.var { border-color: var(--red); }
+  #hedefKart.var .deger { color: var(--red); }
+  #lazerKart.var { border-color: var(--red); background: rgba(255,59,59,0.12); }
+  #lazerKart.var .deger { color: var(--red); }
+  #kayit { font-size: 12px; line-height: 1.6; color: var(--text); max-height: 260px; overflow: auto; }
+  #kayit div.h { color: var(--red); }
+  .ipucu { font-size: 12px; color: var(--muted); line-height: 1.5; }
+  #kayit div.alarm { color: #ffd23b; font-weight: bold; }
+  #nesneListe { font-size: 13px; line-height: 1.7; color: var(--text); }
+  #nesneListe div.hareketli { color: #ffd23b; font-weight: bold; }
+  #alarmKutu { position: absolute; left: 50%; top: 16px; transform: translateX(-50%); display: none;
+    align-items: center; gap: 14px; padding: 12px 18px; border-radius: 10px; border: 2px solid var(--red);
+    background: rgba(60, 0, 0, 0.9); color: #fff; font-size: 18px; font-weight: bold; z-index: 2;
+    max-width: calc(100% - 32px); flex-wrap: wrap; justify-content: center; text-align: center; }
+  #alarmKutu.acik { display: flex; animation: yanip 0.6s steps(2) infinite; }
+  #alarmKutu button { background: #fff; color: #600; border-color: #fff; font-weight: bold; }
+  @keyframes yanip { 50% { background: rgba(200, 0, 0, 0.95); } }
+  #ogrenme { position: absolute; left: 16px; top: 16px; font-size: 13px; color: #ffd23b; z-index: 1; }
+  @media (max-width: 760px) {
+    main { flex-direction: column; }
+    aside { width: auto; border-left: 0; border-top: 1px solid var(--line); flex-direction: row; flex-wrap: wrap; }
+    aside .kart { flex: 1 1 120px; }
+    #ekranKutu { flex: none; height: calc(50vw + 70px); }
+  }
+</style>
+</head>
+<body>
+<header>
+  <h1>RADAR</h1>
+  <button id="baglan">Arduino'ya bağlan</button>
+  <button id="demo">Demo</button>
+  <label class="etiket">Menzil
+    <select id="menzil">
+      <option value="30">30 cm</option>
+      <option value="50" selected>50 cm</option>
+      <option value="100">100 cm</option>
+      <option value="200">200 cm</option>
+      <option value="400">400 cm</option>
+    </select>
+  </label>
+  <label class="etiket" style="display:flex;align-items:center;gap:6px">Hız
+    <input type="range" id="hiz" min="1" max="10" value="7" style="accent-color:#39ff7a;width:120px">
+    <span id="hizYazi" style="color:var(--green);min-width:24px">7</span>
+  </label>
+  <button id="alarmAc" class="active">Alarm: AÇIK</button>
+  <button id="yenidenOgren">Ortamı yeniden öğren</button>
+  <span id="durum">Bağlı değil</span>
+</header>
+<main>
+  <div id="ekranKutu">
+    <canvas id="ekran"></canvas>
+    <div id="ogrenme"></div>
+    <div id="alarmKutu"><span id="alarmYazi">⚠ HAREKET ALGILANDI!</span><button id="sustur">Sustur</button></div>
+  </div>
+  <aside>
+    <div class="kart"><div class="etiket">AÇI</div><div class="deger" id="aciDeger">--</div></div>
+    <div class="kart"><div class="etiket">MESAFE</div><div class="deger" id="mesafeDeger">--</div></div>
+    <div class="kart" id="hedefKart"><div class="etiket">DURUM</div><div class="deger" id="hedefDeger">TEMİZ</div></div>
+    <div class="kart" id="lazerKart"><div class="etiket">LAZER</div><div class="deger" id="lazerDeger">kapalı</div></div>
+    <div class="kart"><div class="etiket">NESNELER VE HIZLARI</div><div id="nesneListe">nesne yok</div></div>
+    <div class="kart"><div class="etiket">TESPİTLER</div><div id="kayit"></div></div>
+    <div class="ipucu">
+      Arduino'ya bağlanmak için bilgisayarda Chrome veya Edge kullan, Arduino IDE'deki Seri Port Ekranı kapalı olsun.<br>
+      Telefonda Demo ile dene.<br>
+      <a href="radar/radar_tarama.ino" download style="color:var(--green)">Arduino kodunu indir</a>
+    </div>
+  </aside>
+</main>
+
+<script>
+const BAUD = 115200;
+const canvas = document.getElementById('ekran');
+const ctx = canvas.getContext('2d');
+const el = id => document.getElementById(id);
+
+let menzil = 50;              // cm
+let suankiAci = 90;
+let okumalar = [];            // {aci, cm, t}  son okumalar (iz için)
+const noktalar = new Array(181).fill(null);  // her açı için son nokta {cm, t}
+let sonTespit = 0;
+let blok = null, bosSayac = 0;              // nesne takibi (aşağıda)
+let nesneler = [], sonNesneId = 0;
+let port = null, okuyucu = null, demoAcik = false, demoZamanlayici = null;
+
+el('menzil').onchange = e => { menzil = +e.target.value; ortamiSifirla(); };
+
+// ---------- hareket algılama ----------
+// Radar her açıda ne gördüğünü son birkaç turdan öğrenir ("ortam").
+// Bir açıda gördüğü şey öğrendiğinden farklıysa (cisim geldi, gitti ya da yer değiştirdi)
+// ve bu birkaç ardışık açıda tekrar ederse ALARM verir.
+const TOLERANS_CM = 8;        // bu kadar cm'lik fark gürültü sayılır
+const KOMSU = 2;              // ±2 derece komşu açılarla da karşılaştır (kenar titremesini yok say)
+const PENCERE = 8;            // son 8 okumanın...
+const GEREKEN = 4;            // ...en az 4'ü farklıysa alarm
+const BOS = -1;
+let gecmis = [];              // her açı için son 3 turun okuması
+let sonFarklar = [];          // son okumalar farklı mıydı (true/false)
+let alarmAktif = true;        // alarm açık/kapalı
+let alarmVar = false, alarmZamani = 0, sonAlarmBitis = 0, alarmNokta = null;
+function ortamiSifirla() {
+  gecmis = Array.from({ length: 181 }, () => []);
+  sonFarklar = [];
+  nesneler = []; blok = null;
+  if (el('nesneListe')) nesneListesiYaz();
+}
+ortamiSifirla();
+
+function ortamDegeri(a) {     // o açının öğrenilmiş değeri: BOS, sayı ya da null (henüz öğrenilmedi)
+  const h = gecmis[a];
+  if (!h || h.length < 2) return null;
+  const sayilar = h.filter(v => v !== BOS).sort((x, y) => x - y);
+  if (sayilar.length * 2 < h.length) return BOS;
+  if (sayilar.length * 2 === h.length) return null;   // kararsız
+  return sayilar[Math.floor(sayilar.length / 2)];
+}
+
+function hareketKontrol(a, cm) {
+  const v = (cm > 0 && cm <= menzil) ? cm : BOS;
+  let ogrenildi = false, ayni = false;
+  for (let k = -KOMSU; k <= KOMSU; k++) {
+    const b = ortamDegeri(a + k);
+    if (b === null) continue;
+    ogrenildi = true;
+    if ((b === BOS && v === BOS) || (b !== BOS && v !== BOS && Math.abs(v - b) <= TOLERANS_CM)) { ayni = true; break; }
+  }
+  if (gecmis[a]) { gecmis[a].push(v); if (gecmis[a].length > 3) gecmis[a].shift(); }
+  if (!ogrenildi) return;
+  sonFarklar.push(!ayni);
+  if (sonFarklar.length > PENCERE) sonFarklar.shift();
+  const farkSayisi = sonFarklar.filter(x => x).length;
+  const now = performance.now();
+  if (alarmAktif && !alarmVar && farkSayisi >= GEREKEN && now - sonAlarmBitis > 3000) {
+    alarmBaslat(a, v === BOS ? null : v);
+  }
+}
+
+function alarmBaslat(a, cm) {
+  alarmVar = true;
+  alarmZamani = performance.now();
+  alarmNokta = { a, cm };
+  el('alarmYazi').textContent = `⚠ HAREKET ALGILANDI!  ${a}°` + (cm ? `, ${cm} cm` : '');
+  el('alarmKutu').classList.add('acik');
+  sirenBaslat();
+  const saat = new Date().toLocaleTimeString('tr-TR');
+  const div = document.createElement('div');
+  div.className = 'alarm';
+  div.textContent = `${saat}  ALARM ${a}°` + (cm ? ` ${cm} cm` : '');
+  el('kayit').prepend(div);
+}
+function alarmBitir() {
+  alarmVar = false;
+  sonAlarmBitis = performance.now();
+  sonFarklar = [];
+  el('alarmKutu').classList.remove('acik');
+  sirenDurdur();
+}
+el('sustur').onclick = alarmBitir;
+el('yenidenOgren').onclick = () => { alarmBitir(); ortamiSifirla(); };
+el('alarmAc').onclick = () => {
+  alarmAktif = !alarmAktif;
+  el('alarmAc').textContent = alarmAktif ? 'Alarm: AÇIK' : 'Alarm: KAPALI';
+  el('alarmAc').classList.toggle('active', alarmAktif);
+  if (!alarmAktif) alarmBitir();
+};
+
+// ---------- nesne takibi ve hız ----------
+// Tarama sırasında art arda gelen, mesafeleri birbirine yakın okumalar tek bir "nesne" sayılır.
+// Her nesnenin merkezi (x, y) bulunur ve bir önceki turdaki en yakın nesneyle eşleştirilir.
+// Hız = iki görülme arasındaki yer değiştirme / geçen süre.
+const BLOK_FARK_CM = 10;      // aynı nesnenin okumaları arasında en fazla bu kadar fark
+const ESLESME_CM = 10;        // eşleşme sınırı: 10 cm + her geçen saniye için 3 cm (en fazla 40)
+let turNo = 0, oncekiAci = null, taramaYonu = 0;   // her yön değişiminde yeni tur
+const DURAN_CM = 3;           // bundan az yer değiştirme = duruyor (sensör gürültüsü)
+
+function blokOkuma(a, cm, t) {
+  if (oncekiAci !== null && a !== oncekiAci) {
+    const y = Math.sign(a - oncekiAci);
+    if (taramaYonu && y !== taramaYonu) { blokKapat(); turNo++; }
+    taramaYonu = y;
+  }
+  oncekiAci = a;
+  const icinde = cm > 0 && cm <= menzil;
+  if (icinde) {
+    bosSayac = 0;
+    if (blok && Math.abs(a - blok.sonA) <= 3 && Math.abs(cm - blok.sonCm) <= BLOK_FARK_CM) {
+      blok.acilar.push(a); blok.cmler.push(cm); blok.zamanlar.push(t);
+      blok.sonA = a; blok.sonCm = cm;
+    } else {
+      blokKapat();
+      blok = { acilar: [a], cmler: [cm], zamanlar: [t], sonA: a, sonCm: cm };
+    }
+  } else if (blok && ++bosSayac >= 2) {
+    blokKapat();
+  }
+}
+
+function blokKapat() {
+  const b = blok; blok = null; bosSayac = 0;
+  if (!b || b.acilar.length < 2) return;          // tek okumalık parazitleri at
+  const a = b.acilar.reduce((s, x) => s + x, 0) / b.acilar.length;
+  const sirali = [...b.cmler].sort((x, y) => x - y);
+  const cm = sirali[Math.floor(sirali.length / 2)];
+  const t = b.zamanlar.reduce((s, x) => s + x, 0) / b.zamanlar.length;
+  const rad = a * Math.PI / 180;
+  const x = cm * Math.cos(rad), y = cm * Math.sin(rad);
+
+  // eski nesnelerden, hızına göre şu an olması gereken yere en yakın olanı bul
+  let enIyi = null, enIyiD = Infinity;
+  for (const n of nesneler) {
+    if (n.tur === turNo) continue;                   // bu turda zaten görüldü, başka nesne olmalı
+    const dtn = Math.min(15, (t - n.t) / 1000);
+    const d = Math.hypot(x - (n.x + n.vx * dtn), y - (n.y + n.vy * dtn));
+    const sinir = Math.min(40, ESLESME_CM + 3 * dtn); // uzun süre görülmediyse daha uzağa gitmiş olabilir
+    if (d < sinir && d < enIyiD) { enIyiD = d; enIyi = n; }
+  }
+  if (enIyi) {
+    const dt = (t - enIyi.t) / 1000;
+    const yerDegisim = Math.hypot(x - enIyi.x, y - enIyi.y);
+    const duruyor = yerDegisim < DURAN_CM;
+    const mvx = duruyor ? 0 : (x - enIyi.x) / dt, mvy = duruyor ? 0 : (y - enIyi.y) / dt;
+    const radyal = Math.abs(cm - enIyi.cm) < DURAN_CM ? 0 : (cm - enIyi.cm) / dt;
+    const k = enIyi.olcumSayisi ? 0.5 : 1;          // biraz yumuşat
+    enIyi.vx = (1 - k) * enIyi.vx + k * mvx;
+    enIyi.vy = (1 - k) * enIyi.vy + k * mvy;
+    enIyi.hiz = Math.hypot(enIyi.vx, enIyi.vy);
+    enIyi.radyal = (1 - k) * enIyi.radyal + k * radyal;
+    enIyi.olcumSayisi++;
+    enIyi.iz.push({ x, y }); if (enIyi.iz.length > 6) enIyi.iz.shift();
+    Object.assign(enIyi, { x, y, a, cm, t, tur: turNo });
+    if (alarmVar && enIyi.hiz >= 1) {
+      el('alarmYazi').textContent = `⚠ HAREKET ALGILANDI!  ${Math.round(a)}°, ${cm} cm, hız ${enIyi.hiz.toFixed(1)} cm/s`;
+    }
+  } else {
+    nesneler.push({ id: ++sonNesneId, x, y, a, cm, t, tur: turNo, vx: 0, vy: 0, hiz: 0, radyal: 0, olcumSayisi: 0, iz: [{ x, y }] });
+  }
+  nesneler = nesneler.filter(n => performance.now() - n.t < 15000);   // 15 sn görünmeyeni unut
+  nesneListesiYaz();
+}
+
+function hizYazisi(n) {
+  if (!n.olcumSayisi) return 'ölçülüyor...';
+  if (n.hiz < 1) return 'duruyor';
+  let yon = '';
+  if (n.radyal < -1) yon = ' yaklaşıyor';
+  else if (n.radyal > 1) yon = ' uzaklaşıyor';
+  return n.hiz.toFixed(1) + ' cm/s' + yon;
+}
+
+function nesneListesiYaz() {
+  const k = el('nesneListe');
+  if (!nesneler.length) { k.textContent = 'nesne yok'; return; }
+  k.innerHTML = '';
+  for (const n of [...nesneler].sort((p, q) => p.id - q.id)) {
+    const div = document.createElement('div');
+    if (n.hiz >= 1) div.className = 'hareketli';
+    div.textContent = `#${n.id}  ${Math.round(n.a)}°  ${n.cm} cm  ·  ${hizYazisi(n)}`;
+    k.appendChild(div);
+  }
+}
+
+// ---------- siren (bilgisayar hoparlöründen) ----------
+let ses = null, sirenOsc = null, sirenLfo = null, sirenGain = null, sirenOtoKapat = null;
+function sesHazirla() {
+  if (!ses) ses = new (window.AudioContext || window.webkitAudioContext)();
+  if (ses.state === 'suspended') ses.resume();
+}
+document.addEventListener('click', sesHazirla);   // tarayıcı sesi ilk tıklamadan sonra açar
+function sirenBaslat() {
+  sesHazirla();
+  if (!ses || sirenOsc) return;
+  sirenOsc = ses.createOscillator();
+  sirenOsc.type = 'sawtooth';
+  sirenOsc.frequency.value = 900;
+  sirenLfo = ses.createOscillator();              // frekansı inip çıkaran yavaş dalga = siren
+  sirenLfo.type = 'triangle';
+  sirenLfo.frequency.value = 1.2;
+  const lfoGain = ses.createGain();
+  lfoGain.gain.value = 350;
+  sirenLfo.connect(lfoGain).connect(sirenOsc.frequency);
+  sirenGain = ses.createGain();
+  sirenGain.gain.value = 0.12;
+  sirenOsc.connect(sirenGain).connect(ses.destination);
+  sirenOsc.start(); sirenLfo.start();
+  sirenOtoKapat = setTimeout(alarmBitir, 8000);   // 8 saniye sonra kendiliğinden susar
+}
+function sirenDurdur() {
+  clearTimeout(sirenOtoKapat);
+  try { sirenOsc && sirenOsc.stop(); sirenLfo && sirenLfo.stop(); } catch (e) {}
+  sirenOsc = sirenLfo = sirenGain = null;
+}
+
+// ---------- hız ----------
+// Hız seviyesi (1 = en yavaş, 10 = en hızlı) -> her adımda bekleme (ms)
+const HIZ_MS = [120, 95, 75, 60, 48, 40, 33, 27, 20, 14];
+let beklemeMs = HIZ_MS[6];
+el('hiz').oninput = e => {
+  const h = +e.target.value;
+  beklemeMs = HIZ_MS[h - 1];
+  el('hizYazi').textContent = h;
+  hizGonder();
+  if (demoAcik) { demoDurdur(); demoBaslat(); }
+};
+let hizZamanlayici = null;
+function hizGonder() {            // kaydırırken çok sık göndermemek için kısa bekle
+  clearTimeout(hizZamanlayici);
+  hizZamanlayici = setTimeout(() => yaz('H' + beklemeMs + '\n'), 120);
+}
+async function yaz(metin) {
+  if (port && port.sunucu) {                     // telefon modu: komutu bilgisayardaki sunucuya gönder
+    try { await fetch('/komut', { method: 'POST', body: metin.trim() }); } catch (e) {}
+    return;
+  }
+  if (!port || !port.writable) return;
+  const w = port.writable.getWriter();
+  try { await w.write(new TextEncoder().encode(metin)); } catch (e) {}
+  finally { w.releaseLock(); }
+}
+
+// ---------- veri ----------
+let lazerAcik = false, lazerCm = 0;
+function veriGeldi(aci, cm, lazer) {
+  if (isNaN(aci) || isNaN(cm) || aci < 0 || aci > 180) return;
+  const t = performance.now();
+  suankiAci = aci;
+  lazerAcik = !!lazer; lazerCm = cm;
+  el('lazerKart').classList.toggle('var', lazerAcik);
+  el('lazerDeger').textContent = lazerAcik ? 'AÇIK' : 'kapalı';
+  okumalar.push({ aci, cm, t });
+  if (okumalar.length > 400) okumalar.shift();
+  const a = Math.round(aci);
+  noktalar[a] = { cm, t };
+  hareketKontrol(a, cm);
+  blokOkuma(a, cm, t);
+
+  el('aciDeger').textContent = a + '°';
+  const icinde = cm > 0 && cm <= menzil;
+  el('mesafeDeger').textContent = cm > 0 ? cm + ' cm' : '--';
+  if (icinde) {
+    sonTespit = t;
+    kayitEkle(a, cm);
+  }
+}
+
+let sonKayitAci = -99, sonKayitZaman = 0;
+function kayitEkle(a, cm) {
+  const t = performance.now();
+  if (Math.abs(a - sonKayitAci) < 8 && t - sonKayitZaman < 1500) return; // aynı cismi tekrar yazma
+  sonKayitAci = a; sonKayitZaman = t;
+  const saat = new Date().toLocaleTimeString('tr-TR');
+  const div = document.createElement('div');
+  div.className = 'h';
+  div.textContent = `${saat}  ${a}°  ${cm} cm`;
+  const k = el('kayit');
+  k.prepend(div);
+  while (k.children.length > 30) k.lastChild.remove();
+}
+
+function durum(yazi, sinif) {
+  const d = el('durum');
+  d.textContent = yazi;
+  d.className = sinif || '';
+}
+
+// ---------- seri port ----------
+// ---------- telefon modu: sayfa radar_sunucu.py üzerinden açıldıysa ----------
+// Bilgisayardaki radar_sunucu.py üzerinden (http, yerel ağ) açıldıysa telefon modu.
+// KSB Games sitesinde (https) Arduino'ya USB ile doğrudan bağlanılır.
+const SUNUCU_MODU = location.protocol === 'http:' && location.port === '8000';
+if (SUNUCU_MODU) {
+  el('baglan').textContent = 'Radara bağlan';
+  document.querySelector('.ipucu').innerHTML =
+    'Bilgisayardaki radar_sunucu.py çalışıyor olmalı.<br>Siren için telefonun sessiz modunu kapat.';
+}
+function sunucuyaBaglan() {
+  demoDurdur();
+  const es = new EventSource('/veri');
+  port = { sunucu: true, es };
+  el('baglan').textContent = 'Bağlantıyı kes';
+  el('baglan').classList.add('active');
+  durum('Bağlanıyor...', 'ok');
+  let ilk = true;
+  es.onmessage = e => {
+    const p = e.data.split(',');
+    if (p.length >= 2) {
+      veriGeldi(parseFloat(p[0]), parseFloat(p[1]), p[2] === '1');
+      if (ilk) { durum('Bağlı - tarama yapılıyor', 'ok'); ilk = false; yaz('H' + beklemeMs + '\n'); }
+    }
+  };
+  es.onopen = () => { if (ilk) durum('Sunucuya bağlandı, Arduino verisi bekleniyor...', 'ok'); };
+  es.onerror = () => { durum('Sunucuya ulaşılamıyor, yeniden deneniyor...', 'err'); ilk = true; };
+}
+
+el('baglan').onclick = async () => {
+  if (port) { await baglantiKes(); return; }
+  if (SUNUCU_MODU) { sesHazirla(); sunucuyaBaglan(); return; }
+  if (!('serial' in navigator)) {
+    durum('Bu tarayıcı seri portu desteklemiyor. Chrome veya Edge kullan.', 'err');
+    return;
+  }
+  try {
+    demoDurdur();
+    port = await navigator.serial.requestPort();
+    await port.open({ baudRate: BAUD });
+    durum('Bağlandı, veri bekleniyor...', 'ok');
+    el('baglan').textContent = 'Bağlantıyı kes';
+    el('baglan').classList.add('active');
+    oku();
+    setTimeout(() => yaz('H' + beklemeMs + '\n'), 2200);  // Arduino açılınca seçili hızı gönder
+  } catch (e) {
+    port = null;
+    if (e.name === 'NotFoundError') durum('Port seçilmedi.', 'err');
+    else if (e.name === 'InvalidStateError' || /open/i.test(e.message))
+      durum('Port açılamadı. Arduino IDE Seri Port Ekranı açık olabilir, kapat.', 'err');
+    else durum('Hata: ' + e.message, 'err');
+  }
+};
+
+async function oku() {
+  const cozucu = new TextDecoderStream();
+  const kapanis = port.readable.pipeTo(cozucu.writable).catch(() => {});
+  okuyucu = cozucu.readable.getReader();
+  let tampon = '';
+  let ilkVeri = true;
+  try {
+    while (true) {
+      const { value, done } = await okuyucu.read();
+      if (done) break;
+      tampon += value;
+      const satirlar = tampon.split('\n');
+      tampon = satirlar.pop();
+      for (const s of satirlar) {
+        const p = s.trim().split(',');
+        if (p.length >= 2) {
+          veriGeldi(parseFloat(p[0]), parseFloat(p[1]), p[2] === '1');
+          if (ilkVeri) { durum('Bağlı - tarama yapılıyor', 'ok'); ilkVeri = false; }
+        }
+      }
+    }
+  } catch (e) {
+    durum('Bağlantı koptu: ' + e.message, 'err');
+  } finally {
+    try { okuyucu.releaseLock(); } catch (e) {}
+    await kapanis;
+  }
+}
+
+async function baglantiKes() {
+  if (port && port.sunucu) {
+    port.es.close();
+    port = null;
+    el('baglan').textContent = 'Radara bağlan';
+    el('baglan').classList.remove('active');
+    durum('Bağlı değil');
+    return;
+  }
+  try { if (okuyucu) await okuyucu.cancel(); } catch (e) {}
+  try { if (port) await port.close(); } catch (e) {}
+  port = null; okuyucu = null;
+  el('baglan').textContent = "Arduino'ya bağlan";
+  el('baglan').classList.remove('active');
+  durum('Bağlı değil');
+}
+
+// ---------- demo ----------
+const demoCisimler = [
+  { aci: 40, cm: 22, gen: 10 },
+  { aci: 95, cm: 35, gen: 8 },
+  { aci: 140, cm: 15, gen: 14 },
+  { aci: 165, cm: 45, gen: 8 },   // yavaşça yaklaşıp uzaklaşan cisim (hız ölçümü için)
+];
+let demoYon = 1, demoSonTasima = 0, demoBas = 0;
+el('demo').onclick =() => { demoAcik ? demoDurdur() : demoBaslat(); };
+function demoBaslat() {
+  if (port) return;
+  demoAcik = true;
+  el('demo').classList.add('active');
+  durum('Demo modu (sahte veri)', 'ok');
+  let a = Math.round(suankiAci), y = demoYon;
+  demoZamanlayici = setInterval(() => {
+    // Demo: ortam öğrenildikten sonra ortadaki cisim arada bir yer değiştirir -> alarm
+    const simdi = performance.now();
+    if (!demoSonTasima) demoSonTasima = simdi;
+    // 40 sn'lik döngü: 10 sn 3 cm/s yaklaş, 10 sn dur, 10 sn uzaklaş, 10 sn dur
+    if (!demoBas) demoBas = simdi;
+    const f = ((simdi - demoBas) / 1000) % 40;
+    demoCisimler[3].cm = f < 10 ? 45 - 3 * f : f < 20 ? 15 : f < 30 ? 15 + 3 * (f - 20) : 45;
+    if (simdi - demoSonTasima > 22000) {
+      demoSonTasima = simdi;
+      const c = demoCisimler[1];          // 75° <-> 115° arasında gidip gelir
+      c.aci = c.aci < 95 ? 115 : 75;
+      c.cm = c.cm < 30 ? 38 : 24;
+    }
+    let cm = 0;
+    for (const c of demoCisimler) {
+      if (Math.abs(a - c.aci) <= c.gen / 2) cm = Math.round(c.cm + (Math.random() - 0.5) * 2);
+    }
+    if (!cm && Math.random() < 0.15) cm = Math.round(60 + Math.random() * 300);
+    veriGeldi(a, cm, cm > 0 && cm < 30);
+    a += 1 * y;
+    if (a >= 180) { a = 180; y = -1; }
+    if (a <= 0) { a = 0; y = 1; }
+    demoYon = y;
+  }, beklemeMs + 5);
+}
+function demoDurdur() {
+  demoAcik = false;
+  clearInterval(demoZamanlayici);
+  el('demo').classList.remove('active');
+  if (!port) durum('Bağlı değil');
+}
+
+// ---------- çizim ----------
+function boyutla() {
+  const r = canvas.getBoundingClientRect();
+  const dpr = window.devicePixelRatio || 1;
+  canvas.width = Math.max(1, r.width * dpr);
+  canvas.height = Math.max(1, r.height * dpr);
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+}
+window.addEventListener('resize', boyutla);
+boyutla();
+
+function ciz() {
+  const dpr = window.devicePixelRatio || 1;
+  if (Math.abs(canvas.width - canvas.clientWidth * dpr) > 1 || Math.abs(canvas.height - canvas.clientHeight * dpr) > 1) boyutla();
+  const W = canvas.clientWidth, H = canvas.clientHeight;
+  const R =Math.max(40, Math.min(W / 2 - (W < 500 ? 32 : 55), H - 60));
+  const cx = W / 2, cy = H - 30;
+  const now = performance.now();
+  const pt = (aci, r) => [cx + r * Math.cos(aci * Math.PI / 180), cy - r * Math.sin(aci * Math.PI / 180)];
+
+  ctx.fillStyle = '#020a05';
+  ctx.fillRect(0, 0, W, H);
+
+  // ızgara: halkalar
+  ctx.lineWidth = 1;
+  ctx.font = '12px Consolas, monospace';
+  for (let i = 1; i <= 4; i++) {
+    const r = R * i / 4;
+    ctx.strokeStyle = 'rgba(57,255,122,0.25)';
+    ctx.beginPath(); ctx.arc(cx, cy, r, Math.PI, 2 * Math.PI); ctx.stroke();
+    ctx.fillStyle = 'rgba(57,255,122,0.6)';
+    ctx.textAlign = 'center';
+    ctx.fillText(Math.round(menzil * i / 4) + (W < 500 && i < 4 ? '' : ' cm'), cx + r, cy + 16);
+    ctx.textAlign = 'left';
+  }
+  // ızgara: açı çizgileri
+  for (let a = 0; a <= 180; a += 30) {
+    const [x, y] = pt(a, R);
+    ctx.strokeStyle = 'rgba(57,255,122,0.2)';
+    ctx.beginPath(); ctx.moveTo(cx, cy); ctx.lineTo(x, y); ctx.stroke();
+    const [lx, ly] = pt(a, R + 16);
+    ctx.fillStyle = 'rgba(57,255,122,0.7)';
+    ctx.textAlign = 'center';
+    ctx.fillText(a + '°', lx, ly + 4);
+  }
+  ctx.textAlign = 'left';
+  ctx.strokeStyle = 'rgba(57,255,122,0.4)';
+  ctx.beginPath(); ctx.moveTo(cx - R, cy); ctx.lineTo(cx + R, cy); ctx.stroke();
+
+  // tarama izi (son okumalar, yaşa göre solar)
+  for (const o of okumalar) {
+    const yas = (now - o.t) / 1000;
+    if (yas > 0.8) continue;
+    const alfa = 1 - yas / 0.8;
+    const [x, y] = pt(o.aci, R);
+    ctx.strokeStyle = `rgba(57,255,122,${0.35 * alfa})`;
+    ctx.lineWidth = 6;
+    ctx.beginPath(); ctx.moveTo(cx, cy); ctx.lineTo(x, y); ctx.stroke();
+  }
+
+  // tespitler: noktadan dışa doğru kırmızı alan + parlak nokta
+  for (let a = 0; a <= 180; a++) {
+    const n = noktalar[a];
+    if (!n || n.cm <= 0 || n.cm > menzil) continue;
+    const yas = (now - n.t) / 1000;
+    if (yas > 4) continue;
+    const alfa = 1 - yas / 4;
+    const r = R * n.cm / menzil;
+    const [x1, y1] = pt(a, r);
+    const [x2, y2] = pt(a, R);
+    ctx.strokeStyle = `rgba(255,59,59,${0.45 * alfa})`;
+    ctx.lineWidth = 5;
+    ctx.beginPath(); ctx.moveTo(x1, y1); ctx.lineTo(x2, y2); ctx.stroke();
+    ctx.fillStyle = `rgba(255,90,90,${alfa})`;
+    ctx.beginPath(); ctx.arc(x1, y1, 4, 0, 2 * Math.PI); ctx.fill();
+  }
+
+  // tarama çizgisi
+  // lazer ışını (lazer açıkken merkezden hedefe)
+  if (lazerAcik && lazerCm > 0) {
+    const [lx, ly] = pt(suankiAci, R * Math.min(lazerCm, menzil) / menzil);
+    ctx.strokeStyle = '#ff2020';
+    ctx.lineWidth = 3;
+    ctx.shadowColor = '#ff2020';
+    ctx.shadowBlur = 16;
+    ctx.beginPath(); ctx.moveTo(cx, cy); ctx.lineTo(lx, ly); ctx.stroke();
+    ctx.beginPath(); ctx.arc(lx, ly, 6, 0, 2 * Math.PI); ctx.fillStyle = '#ff2020'; ctx.fill();
+    ctx.shadowBlur = 0;
+  }
+
+  const [sx, sy] = pt(suankiAci, R);
+  ctx.strokeStyle = '#39ff7a';
+  ctx.lineWidth = 2;
+  ctx.shadowColor = '#39ff7a';
+  ctx.shadowBlur = 12;
+  ctx.beginPath(); ctx.moveTo(cx, cy); ctx.lineTo(sx, sy); ctx.stroke();
+  ctx.shadowBlur = 0;
+  ctx.fillStyle = '#39ff7a';
+  ctx.beginPath(); ctx.arc(cx, cy, 5, 0, 2 * Math.PI); ctx.fill();
+
+  // takip edilen nesneler: numara, hız ve hareket izi
+  ctx.font = 'bold 13px Consolas, monospace';
+  for (const n of nesneler) {
+    if (now - n.t > 10000 || n.cm > menzil) continue;
+    const ekran = p => [cx + R * p.x / menzil, cy - R * p.y / menzil];
+    const hareketli = n.hiz >= 1;
+    if (hareketli && n.iz.length > 1) {
+      ctx.strokeStyle = 'rgba(255,210,59,0.8)';
+      ctx.lineWidth = 2;
+      ctx.setLineDash([5, 4]);
+      ctx.beginPath();
+      n.iz.forEach((p, i) => { const [x, y] = ekran(p); i ? ctx.lineTo(x, y) : ctx.moveTo(x, y); });
+      ctx.stroke();
+      ctx.setLineDash([]);
+    }
+    const [nx, ny] = ekran(n);
+    ctx.fillStyle = hareketli ? '#ffd23b' : 'rgba(182,245,201,0.85)';
+    ctx.textAlign = 'left';
+    ctx.fillText(`#${n.id} ${hareketli ? n.hiz.toFixed(1) + ' cm/s' : ''}`, nx + 10, ny - 8);
+  }
+  ctx.font = '12px Consolas, monospace';
+
+  // alarm noktası (sarı yanıp sönen halka)
+  if (alarmVar && alarmNokta) {
+    const r = alarmNokta.cm ? R * alarmNokta.cm / menzil : R * 0.9;
+    const [ax, ay] = pt(alarmNokta.a, r);
+    const nabiz = 10 + 6 * Math.sin(now / 120);
+    ctx.strokeStyle = '#ffd23b';
+    ctx.lineWidth = 3;
+    ctx.beginPath(); ctx.arc(ax, ay, nabiz, 0, 2 * Math.PI); ctx.stroke();
+  }
+
+  // öğrenme durumu
+  let ogrenilen = 0;
+  for (let i = 0; i <= 180; i++) if (gecmis[i].length >= 2) ogrenilen++;
+  el('ogrenme').textContent = !alarmAktif ? 'Alarm kapalı'
+    : ogrenilen < 150 ? `Ortam öğreniliyor... %${Math.round(ogrenilen / 1.5)}  (radarın önünde hareket etme)`
+    : 'Alarm hazır - hareket izleniyor';
+
+  // hedef durumu
+  const hedefVar = now - sonTespit < 600;
+  el('hedefKart').classList.toggle('var', hedefVar);
+  el('hedefDeger').textContent = hedefVar ? 'HEDEF' : 'TEMİZ';
+
+  requestAnimationFrame(ciz);
+}
+requestAnimationFrame(ciz);
+</script>
+</body>
+</html>
