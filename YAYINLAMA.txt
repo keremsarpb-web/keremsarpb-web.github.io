@@ -1,4 +1,4 @@
-KSB GAMES SİTESİNİ YAYINLAMA VE GOOGLE'A EKLEME
+KRM GAMES SİTESİNİ YAYINLAMA VE GOOGLE'A EKLEME
 =================================================
 
 Sitenin adresi:  https://keremsarpb-web.github.io/
@@ -40,11 +40,11 @@ C) GOOGLE'A TANIT  (Google Search Console, ücretsiz)
    Kontrol etmek için Google'da şunu ara:   site:keremsarpb-web.github.io
 
 
-D) "KSB GAMES" ARAMASINDA ÜST SIRAYA ÇIKMAK İÇİN
+D) "KRM GAMES" ARAMASINDA ÜST SIRAYA ÇIKMAK İÇİN
    - Sitenin linkini her yerde paylaş: YouTube kanal açıklaması, TikTok/Instagram
      biyografisi, Discord sunucusu, oyunlarını tanıttığın her gönderi.
      Başka sitelerden gelen bağlantılar Google'a "bu site önemli" der.
-   - GitHub profilinde görünen adı "KSB Games" yap.
+   - GitHub profilinde görünen adı "KRM Games" yap.
    - Yeni oyun ekledikçe siteyi güncelle; Google yaşayan siteleri sever.
-   Not: Google'da sıralamayı kimse garanti edemez. "KSB Games" adı nadir
+   Not: Google'da sıralamayı kimse garanti edemez. "KRM Games" adı nadir
    olduğu için bu adımlarla genelde ilk sonuçlarda çıkar.

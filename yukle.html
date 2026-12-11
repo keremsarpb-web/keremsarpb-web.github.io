@@ -3,8 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>Oyununu Yükle – KSB Games</title>
-<meta name="description" content="Kendi HTML oyununu KSB Games'te hemen oyna ve siteye eklenmesi için gönder.">
+<title>Oyununu Yükle – KRM Games</title>
+<meta name="description" content="Kendi HTML oyununu KRM Games'te hemen oyna ve siteye eklenmesi için gönder.">
 <link rel="canonical" href="https://keremsarpb-web.github.io/yukle.html">
 <meta name="theme-color" content="#120c22">
 <link rel="icon" href="favicon.svg" type="image/svg+xml">
@@ -102,13 +102,13 @@
 </svg>
 
 <header class="wrap">
-  <a class="brand" href="./"><svg aria-hidden="true"><use href="#mark"/></svg><b>KSB <span>GAMES</span></b></a>
+  <a class="brand" href="./"><svg aria-hidden="true"><use href="#mark"/></svg><b>KRM <span>GAMES</span></b></a>
   <a class="back" href="./">← Tüm oyunlar</a>
 </header>
 
 <main class="wrap">
   <h1>Kendi oyununu yükle</h1>
-  <p class="lead">Kendi yaptığın oyunu burada hemen oyna, sonra KSB Games'e eklenmesi için gönder. Beğenilen oyunlar sitedeki oyun rafına eklenir.</p>
+  <p class="lead">Kendi yaptığın oyunu burada hemen oyna, sonra KRM Games'e eklenmesi için gönder. Beğenilen oyunlar sitedeki oyun rafına eklenir.</p>
 
   <div class="cards">
     <section class="card" aria-labelledby="h-play">
@@ -148,7 +148,7 @@
   <p class="tips"><b>İpucu:</b> Oyununda birden fazla dosya varsa (resimler, sesler), hepsini tek bir HTML dosyasına göm ya da oyunu itch.io gibi bir yere yükleyip 2. adımdan bağlantısını gönder. Kişisel bilgilerini (e-posta, telefon, adres) öneriye yazma; öneriler herkese açık görünür.</p>
 </main>
 
-<footer class="wrap">KSB Games · Gönderilen oyunlar incelendikten sonra siteye eklenir.</footer>
+<footer class="wrap">KRM Games · Gönderilen oyunlar incelendikten sonra siteye eklenir.</footer>
 
 <div class="player" id="player" hidden role="dialog" aria-modal="true" aria-labelledby="pTitle">
   <div class="ptop">
@@ -273,7 +273,7 @@
     let ok = false;
     try { const u = new URL(link); ok = u.protocol === 'https:' || u.protocol === 'http:'; } catch (_) {}
     if (!ok) return say(sendMsg, 'Geçerli bir bağlantı yaz (https:// ile başlayan).', true);
-    const body = `**Oyun:** ${name}\n**Bağlantı:** ${link}\n**Yapımcı:** ${by || '-'}\n\n${desc || ''}\n\n_KSB Games "Oyununu yükle" sayfasından gönderildi._`;
+    const body = `**Oyun:** ${name}\n**Bağlantı:** ${link}\n**Yapımcı:** ${by || '-'}\n\n${desc || ''}\n\n_KRM Games "Oyununu yükle" sayfasından gönderildi._`;
     const q = 'title=' + encodeURIComponent('Oyun önerisi: ' + name) + '&body=' + encodeURIComponent(body);
     const w = window.open(`https://github.com/${REPO}/issues/new?${q}`, '_blank', 'noopener');
     say(sendMsg, w ? 'GitHub açıldı. Orada "Submit new issue" ile gönder.' : 'Açılır pencere engellendi; tarayıcının izin vermesine izin ver ve tekrar dene.');

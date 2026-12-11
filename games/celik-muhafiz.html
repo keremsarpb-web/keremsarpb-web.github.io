@@ -3,10 +3,10 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
-<title>Çelik Muhafız – mech vs kaiju roguelike, tarayıcıda oyna | KSB Games</title>
+<title>Çelik Muhafız – mech vs kaiju roguelike, tarayıcıda oyna | KRM Games</title>
 <meta name="description" content="Çelik Muhafız: fırtınalı gece limanında dev bir savaş robotunu yönet, denizden gelen kaiju dalgalarını durdur. Kendi robotunu yap, yumruk kombosu at, oda koduyla online co-op oyna. Kokpit görüşü ve her 5. bölgede Kategori 5 canavar. Tarayıcıda ücretsiz.">
 <link rel="canonical" href="https://keremsarpb-web.github.io/games/celik-muhafiz.html">
-<meta property="og:title" content="Çelik Muhafız – KSB Games">
+<meta property="og:title" content="Çelik Muhafız – KRM Games">
 <meta property="og:description" content="Fırtınalı limanda dev robotla kaijulara karşı son savunma hattı. Kokpit görüşüyle oyna.">
 <meta property="og:image" content="https://keremsarpb-web.github.io/thumbs/celik-muhafiz.jpg">
 <link rel="icon" href="../favicon.svg">
@@ -1930,7 +1930,7 @@ function toTitle() { G.state = 'title'; G.netOver = false; $('dead').querySelect
 // ================= ONLINE: oda kodu ile co-op (PeerJS) =================
 const NET = { on: false, host: false, peer: null, conns: new Map(), hostConn: null, code: '', myId: 'host', remotes: new Map(), lobby: [], sendT: 0, slot: 0, portalSent: false, overSent: false };
 const CODE_CH = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
-const hostPeerId = code => 'celikmuhafiz-ksb-' + code.toLowerCase();
+const hostPeerId = code => 'celikmuhafiz-krm-' + code.toLowerCase();
 const netMsg = t => { $('netMsg').textContent = t; };
 const myName = () => (CFG.name || 'PİLOT').toLocaleUpperCase('tr-TR');
 function sendHost(m) { if (NET.hostConn && NET.hostConn.open) { try { NET.hostConn.send(m); } catch (x) {} } }

@@ -3,8 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>Kaydır – KSB Games</title>
-<meta name="description" content="KSB Games oyunlarını kısa video gibi kaydırarak keşfet: yukarı kaydır, sıradaki oyun açılsın, dokun ve oyna.">
+<title>Kaydır – KRM Games</title>
+<meta name="description" content="KRM Games oyunlarını kısa video gibi kaydırarak keşfet: yukarı kaydır, sıradaki oyun açılsın, dokun ve oyna.">
 <link rel="canonical" href="https://keremsarpb-web.github.io/kaydir.html">
 <link rel="icon" href="favicon.svg" type="image/svg+xml">
 <link rel="icon" href="favicon.png" type="image/png">
@@ -144,7 +144,7 @@
 </svg>
 
 <div class="top">
-  <a class="back" href="./" aria-label="KSB Games ana sayfa"><svg aria-hidden="true"><use href="#mark"/></svg><b>KSB <span>GAMES</span></b></a>
+  <a class="back" href="./" aria-label="KRM Games ana sayfa"><svg aria-hidden="true"><use href="#mark"/></svg><b>KRM <span>GAMES</span></b></a>
   <div class="now" id="now"></div>
   <button class="tb" id="stop" type="button" hidden><svg aria-hidden="true"><use href="#i-x"/></svg>Kaydırmaya dön</button>
   <button class="tb" id="auto" type="button" aria-pressed="false" title="Oyunlar kendiliğinden sırayla geçsin"><svg aria-hidden="true"><use href="#i-play"/></svg><span class="lbl">Otomatik</span></button>
@@ -176,7 +176,7 @@ const store = { get(k, d) { try { const v = localStorage.getItem(k); return v ==
                 set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} } };
 
 // sıra: bağlantıdaki oyun (#id) en başta, gerisi her ziyarette karışık
-const ALL = window.KSB_GAMES || [];
+const ALL = window.KRM_GAMES || [];
 const startId = decodeURIComponent((location.hash || '').slice(1));
 const rest = ALL.filter(g => g.id !== startId).sort(() => Math.random() - 0.5);
 const LIST = (ALL.some(g => g.id === startId) ? [ALL.find(g => g.id === startId)] : []).concat(rest);
@@ -289,7 +289,7 @@ function toggleLike(b) {
 }
 function share(id) {
   const g = LIST.find(x => x.id === id), url = location.origin + location.pathname + '#' + id;
-  if (navigator.share) navigator.share({ title: g.title + ' – KSB Games', text: g.pitch, url }).catch(() => {});
+  if (navigator.share) navigator.share({ title: g.title + ' – KRM Games', text: g.pitch, url }).catch(() => {});
   else if (navigator.clipboard) navigator.clipboard.writeText(url).then(() => toast('Bağlantı kopyalandı'), () => toast(url));
   else toast(url);
 }
