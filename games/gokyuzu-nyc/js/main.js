@@ -13,11 +13,13 @@ import { Particles, makeClouds, fogUniforms, Audio } from './fx.js';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 import { applyLivery, updateLivery, PRESETS, PATTERNS, SMOKE } from './livery.js';
 import { CATS } from './fleet.js';
+import { buildEarth, EARTH_CREDIT, MAPS } from './earth.js';
 import { createBases, openEditor, sanitize as sanitizeBase } from './base.js';
 import { createMissions, MISSIONS, renderMissionList, prog, rankOf, addXP } from './missions.js';
 import { isTouch, tc, setupTouch, showTouch, updateTouchButtons, goFullscreenLandscape } from './touch.js';
 
 const $ = (id) => document.getElementById(id);
+const MAP = (() => { const m = new URLSearchParams(location.search).get('map'); return m === 'turkiye' || m === 'avrupa' ? m : 'nyc'; })();
 const D2R = Math.PI / 180;
 const KT = 1.94384, FT = 3.28084;
 
@@ -80,7 +82,7 @@ let clouds = null, world = null;
 // ---------------- Dünya ----------------
 const setLoad = (t, f) => { $('loadtxt').textContent = t; $('loadbar').style.width = Math.round(f * 100) + '%'; };
 setTimeout(() => {
-  world = buildWorld(scene, renderer, (f) => setLoad('NEW YORK OLUŞTURULUYOR…', f));
+  world = MAP === 'nyc' ? buildWorld(scene, renderer, (f) => setLoad('NEW YORK OLUŞTURULUYOR…', f)) : buildEarth(scene, renderer, MAP, (f) => setLoad(`${MAPS[MAP].name.toLocaleUpperCase('tr')} ARAZİSİ YÜKLENİYOR…`, f));
   clouds = makeClouds(scene, HALF, 1);
   setTime('noon');
   fillMenu();
@@ -104,8 +106,8 @@ function setTime(key) {
   scene.environmentIntensity = key === 'night' ? 0.15 : 1;
   sun.intensity = t.sun; sun.color.setHSL(0.09, t.el < 10 ? 0.7 : 0.15, t.el < 10 ? 0.62 : 0.97);
   if (key === 'night') { sun.intensity = 0.25; sun.color.set(0x8fa8ff); sunDir.set(0.3, 0.8, 0.2).normalize(); }
-  hemi.intensity = t.hemi; scene.fog.color.set(t.fog); scene.fog.density = t.fogD;
-  fogUniforms.fogCol.value.set(t.fog); fogUniforms.fogD.value = t.fogD;
+  hemi.intensity = t.hemi; scene.fog.color.set(t.fog); scene.fog.density = t.fogD * (MAP === 'nyc' ? 1 : 0.55);
+  fogUniforms.fogCol.value.set(t.fog); fogUniforms.fogD.value = t.fogD * (MAP === 'nyc' ? 1 : 0.55);
   renderer.toneMappingExposure = t.exp; cityUniforms.uNight.value = t.night;
   stars.material.opacity = key === 'night' ? 0.9 : 0;
   water.material.color.set({ night: 0x050a10, sunset: 0x1c2c38, morning: 0x15303e }[key] || 0x0e2531);
@@ -241,6 +243,7 @@ async function startGame(spawnOverride) {
   me.key = selType; me.mesh = await loadModel(selType); scene.add(me.mesh); applyLivery(me.mesh, liveryOf(selType), TYPES[selType]); me.smokeOn = false;
   $('loading').classList.add('hidden');
   me.spawn = spawnOverride || allSpawns().find((s) => s.id === $('spawn').value) || world.spawns[0];
+  if (world.earth) { $('loading').classList.remove('hidden'); setLoad('UYDU GÖRÜNTÜSÜ VE ARAZİ YÜKLENİYOR…', 0.1); await world.prepare(me.spawn.x, me.spawn.z, me.spawn.alt || 300); $('loading').classList.add('hidden'); }
   respawn();
   playing = true; showHUD(true); sendBase();
 }
@@ -711,7 +714,7 @@ function animateModel(o, key, th, gear, dt) {
 }
 
 // ---------------- Ağ (PeerJS: oda sahibi merkez) ----------------
-const PREFIX = 'gokyuzunyc-tr-v1-';
+const PREFIX = 'gokyuzunyc-tr-v1-' + (MAP === 'nyc' ? '' : MAP + '-');
 const NET = { on: false, host: false, peer: null, conns: new Map(), conn: null, myId: 'solo', code: '' };
 const arr = (v) => [Math.round(v.x * 10) / 10, Math.round(v.y * 10) / 10, Math.round(v.z * 10) / 10];
 const makeCode = () => Array.from({ length: 5 }, () => 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'[Math.floor(Math.random() * 32)]).join('');
@@ -976,14 +979,15 @@ function drawHUD(ctx, W, H, vr) {
   ctx.restore();
 }
 function drawMini(ctx, x, y, size) {
-  const fm = me.fm, R = 7000, mini = world.mini, k = 1024 / (2 * HALF);
+  const fm = me.fm, R = world.earth ? 120000 : 7000, mini = world.mini, k = world.earth ? world.miniView.scale : 1024 / (2 * HALF);
   ctx.save(); ctx.shadowBlur = 0; ctx.globalAlpha = 0.9;
   ctx.beginPath(); ctx.arc(x + size / 2, y + size / 2, size / 2, 0, 7); ctx.clip();
   ctx.fillStyle = '#244150'; ctx.fillRect(x, y, size, size);
-  ctx.drawImage(mini, (fm.pos.x - R + HALF) * k, (fm.pos.z - R + HALF) * k, 2 * R * k, 2 * R * k, x, y, size, size);
+  if (world.earth) { const [px, pz] = world.miniView.toPx(fm.pos.x - R, fm.pos.z - R); ctx.drawImage(mini, px, pz, 2 * R * k, 2 * R * k, x, y, size, size); }
+  else ctx.drawImage(mini, (fm.pos.x - R + HALF) * k, (fm.pos.z - R + HALF) * k, 2 * R * k, 2 * R * k, x, y, size, size);
   const toM = (px, pz) => [x + (px - fm.pos.x + R) / (2 * R) * size, y + (pz - fm.pos.z + R) / (2 * R) * size];
   ctx.font = '600 11px Rajdhani, sans-serif'; ctx.fillStyle = '#fff'; ctx.textAlign = 'center';
-  for (const l of LANDMARK_LABELS) { const [a, b] = toM(l.p[0], l.p[1]); if (a > x && a < x + size && b > y && b < y + size) { ctx.fillRect(a - 1.5, b - 1.5, 3, 3); } }
+  if (!world.earth) for (const l of LANDMARK_LABELS) { const [a, b] = toM(l.p[0], l.p[1]); if (a > x && a < x + size && b > y && b < y + size) { ctx.fillRect(a - 1.5, b - 1.5, 3, 3); } }
   for (const [mx, mz, mc] of mission.miniMarks()) { const [a, b] = toM(mx, mz); ctx.fillStyle = mc; ctx.beginPath(); ctx.arc(THREE.MathUtils.clamp(a, x + 4, x + size - 4), THREE.MathUtils.clamp(b, y + 4, y + size - 4), 4, 0, 7); ctx.fill(); }
   for (const [bx, bz, bc, mine, bh] of bases.miniMarks()) { const [a, b] = toM(bx, bz); if (a < x - 20 || a > x + size + 20 || b < y - 20 || b > y + size + 20) continue; ctx.save(); ctx.translate(a, b); ctx.rotate(bh * D2R); ctx.fillStyle = '#111'; ctx.fillRect(-2, -12, 4, 24); ctx.restore(); ctx.fillStyle = bc; ctx.fillRect(a + 4, b - 5, 9, 9); if (mine) { ctx.strokeStyle = '#fff'; ctx.lineWidth = 1.5; ctx.strokeRect(a + 4, b - 5, 9, 9); } }
   for (const r of remotes.values()) { if (!r.alive || (r.disp.distanceTo(fm.pos) > 6000 && !bases.radarSees(r.disp))) continue; const [a, b] = toM(r.disp.x, r.disp.z); ctx.fillStyle = r.id === lockId ? '#ff4040' : '#ffd36b'; ctx.beginPath(); ctx.arc(THREE.MathUtils.clamp(a, x + 4, x + size - 4), THREE.MathUtils.clamp(b, y + 4, y + size - 4), 4, 0, 7); ctx.fill(); }
@@ -1037,6 +1041,7 @@ function loop() {
   const cp = renderer.xr.isPresenting ? dolly.position : camera.position;
   const focus = playing && fm ? fm.pos : cp;
   sky.position.copy(cp); stars.position.copy(cp);
+  if (world.earth) { world.update(dt, cp); water.position.set(Math.round(cp.x / 1000) * 1000, 0, Math.round(cp.z / 1000) * 1000); if (clouds) { const S = 190000; clouds.mesh.position.set(Math.round(cp.x / S) * S, 0, Math.round(cp.z / S) * S); } }
   sun.position.copy(focus).addScaledVector(sunDir, 4000); sun.target.position.copy(focus); sun.target.updateMatrixWorld();
   if (waterNormals.offset) { waterNormals.offset.x += dt * 0.004; waterNormals.offset.y += dt * 0.002; }
   beaconT += dt; const on = (beaconT % 1.5) < 0.2;
@@ -1084,7 +1089,7 @@ async function startMission(def) {
   }
   await startGame(sp);
 }
-function doRespawn() { if (missionDef) startMission(missionDef); else respawn(); }
+async function doRespawn() { if (missionDef) return startMission(missionDef); if (world.earth && me.spawn) { $('loading').classList.remove('hidden'); setLoad('ARAZİ YÜKLENİYOR…', 0.3); await world.prepare(me.spawn.x, me.spawn.z, me.spawn.alt || 300); $('loading').classList.add('hidden'); } respawn(); }
 function openMissions() { renderMissionList($('mlist'), (d) => startMission(d)); $('missions').classList.remove('hidden'); }
 $('mbtn').onclick = openMissions;
 $('mclose').onclick = () => $('missions').classList.add('hidden');
@@ -1107,5 +1112,13 @@ function sendBase() { if (!NET.on || !bases.own || performance.now() - baseSent 
 function openBase() { if (!world) return; openEditor(bases, { TYPES, world: () => world, playerName: () => $('pname').value, selType: () => selType,
   onSaved: () => { fillMenu(); baseSent = 0; sendBase(); }, flyFromBase: () => { $('menu').classList.add('hidden'); endMission(); startGame(bases.spawnPoint()); } }); }
 $('basebtn').onclick = openBase;
-{ const waitWorld = setInterval(() => { if (world) { clearInterval(waitWorld); bases.init(); fillMenu(); } }, 200); }
+{ const waitWorld = setInterval(() => { if (world) { clearInterval(waitWorld); if (!world.earth) bases.init(); fillMenu(); } }, 200); }
 window.__gnyc.bases = bases; window.__gnyc.openBase = openBase;
+
+// ---------------- Harita seçimi ----------------
+$('mapsel').value = MAP;
+$('mapsel').onchange = () => { const v = $('mapsel').value; location.search = v === 'nyc' ? '' : '?map=' + v; };
+if (MAP !== 'nyc') {
+  $('mbtn').style.display = 'none'; $('basebtn').style.display = 'none';
+  $('mapnote').innerHTML = `Gerçek uydu görüntüsü ve gerçek dağ yükseklikleriyle ${MAPS[MAP].name} ve çevresi. Görevler ve üs kurma New York haritasında. <br><span style="opacity:.7">${EARTH_CREDIT}</span>`;
+}
