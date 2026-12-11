@@ -13,6 +13,7 @@ const load = () => { try { return JSON.parse(localStorage.getItem('gnyc-prog') |
 export const prog = Object.assign({ xp: 0, stars: {} }, load());
 const save = () => { try { localStorage.setItem('gnyc-prog', JSON.stringify(prog)); } catch (e) {} };
 export function rankOf(xp = prog.xp) { let r = RANKS[0], next = null; for (let i = 0; i < RANKS.length; i++) if (xp >= RANKS[i][0]) { r = RANKS[i]; next = RANKS[i + 1] || null; } return { name: r[1], xp, next: next ? next[0] : null, nextName: next ? next[1] : null, base: r[0] }; }
+export function rankIndex(xp = prog.xp) { let i = 0; RANKS.forEach((r, k) => { if (xp >= r[0]) i = k; }); return i; }
 export function addXP(n) { prog.xp += n; save(); }
 
 // ---------------- Görev tanımları ----------------

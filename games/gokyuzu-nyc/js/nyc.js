@@ -634,7 +634,12 @@ export function buildWorld(scene, renderer, onProgress = () => {}) {
       }
     return best;
   };
-  return { groundAt, hit, isLand, destroy, findBuilding, spawns, runways, mini, buildingCount: total, lightsMat, obsMat, trafficU, beacons: scene };
+  const query = (x, z, r) => { const out = new Set();
+    for (let ix = Math.floor((x - r) / CELL); ix <= Math.floor((x + r) / CELL); ix++) for (let iz = Math.floor((z - r) / CELL); iz <= Math.floor((z + r) / CELL); iz++) {
+      const a = grid.get(ix * 100003 + iz); if (a) for (const c of a) if (!c.dead && Math.hypot(c.x - x, c.z - z) < r) out.add(c); }
+    return [...out]; };
+  const addBox = (x, z, rot, w, d, y0, y1) => addCollider(x, z, rot, w, d, y0, y1);
+  return { groundAt, hit, isLand, destroy, findBuilding, query, addBox, spawns, runways, mini, buildingCount: total, lightsMat, obsMat, trafficU, beacons: scene };
 }
 
 export const LANDMARK_LABELS = [...LANDMARKS.map(l => ({ name: l.name, p: ll(l.at[0], l.at[1]) })), { name: 'Özgürlük Heykeli', p: ll(40.6892, -74.0445) }, { name: 'Central Park', p: ll(40.7825, -73.9655) }];

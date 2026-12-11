@@ -13,6 +13,7 @@ import { Particles, makeClouds, fogUniforms, Audio } from './fx.js';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 import { applyLivery, updateLivery, PRESETS, PATTERNS, SMOKE } from './livery.js';
 import { CATS } from './fleet.js';
+import { createBases, openEditor, sanitize as sanitizeBase } from './base.js';
 import { createMissions, MISSIONS, renderMissionList, prog, rankOf, addXP } from './missions.js';
 import { isTouch, tc, setupTouch, showTouch, updateTouchButtons, goFullscreenLandscape } from './touch.js';
 
@@ -153,7 +154,7 @@ function fillMenu() {
     box.appendChild(d);
   }
   const sp = $('spawn'), cur = sp.value || localStorage.getItem('gnyc-spawn') || 'JFK31L';
-  sp.innerHTML = world.spawns.map((s) => `<option value="${s.id}">${s.label}</option>`).join(''); sp.value = cur; if (!sp.value) sp.selectedIndex = 0;
+  sp.innerHTML = allSpawns().map((s) => `<option value="${s.id}">${s.label}</option>`).join(''); sp.value = cur; if (!sp.value) sp.selectedIndex = 0;
   $('pname').value = $('pname').value || localStorage.getItem('gnyc-name') || 'Pilot' + Math.floor(Math.random() * 900 + 100);
   $('tod').value = localStorage.getItem('gnyc-tod') || $('tod').value;
   fillCustom();
@@ -239,9 +240,9 @@ async function startGame(spawnOverride) {
   if (me.mesh) scene.remove(me.mesh);
   me.key = selType; me.mesh = await loadModel(selType); scene.add(me.mesh); applyLivery(me.mesh, liveryOf(selType), TYPES[selType]); me.smokeOn = false;
   $('loading').classList.add('hidden');
-  me.spawn = spawnOverride || world.spawns.find((s) => s.id === $('spawn').value) || world.spawns[0];
+  me.spawn = spawnOverride || allSpawns().find((s) => s.id === $('spawn').value) || world.spawns[0];
   respawn();
-  playing = true; showHUD(true);
+  playing = true; showHUD(true); sendBase();
 }
 function respawn() {
   const T = TYPES[me.key], s = me.spawn;
@@ -542,7 +543,7 @@ function bigBoom(pos, power, shooterId) {
     for (let k = 0; k < Math.min(14, 3 + b.h / 15); k++) particles.puff(b.x + (Math.random() - 0.5) * b.w, b.y0 + Math.random() * b.h, b.z + (Math.random() - 0.5) * b.w, { vx: (Math.random() - 0.5) * 10, vy: -4 - Math.random() * 6, vz: (Math.random() - 0.5) * 10, s0: b.w * 0.6 + 8, s1: b.w * 1.4 + 30, life: 8 + Math.random() * 8, col: [0.58, 0.55, 0.5], a: 0.7, drag: 0.5, rise: -1 });
     if (Math.random() < 0.5) fires.push({ x: b.x, y: b.y0, z: b.z, t: 20 + Math.random() * 30, s: Math.min(2, b.w / 30) });
   }
-  mission.blast(pos, 70 * power);
+  mission.blast(pos, 70 * power); bases.onBlast(pos, 70 * power);
   if (out.name) feed(`💥 <b>${esc(out.name)}</b> yıkıldı!`);
   else if (out.length > 3) feed(`💥 ${out.length} bina yıkıldı`);
   // patlama hasarı (her oyuncu kendi uçağını hesaplar)
@@ -588,9 +589,9 @@ function updateWeapons(dt) {
     }
     if (!dead && b.mine) for (const r of remotes.values()) {
       if (!r.alive || !r.mesh) continue;
-      if (segSphere(prev, b.p, r.disp, TYPES[r.key].len * 0.45)) { dead = true; send({ t: 'hit', to: r.id, dmg: me.fm.T.gunDmg || 7 }); hitMarker = 0.25; particles.puff(b.p.x, b.p.y, b.p.z, { s0: 1, s1: 3, life: 0.3, fire: true, col: [1, 0.8, 0.4], a: 1 }); break; }
+      if (segSphere(prev, b.p, r.disp, TYPES[r.key].len * 0.45)) { dead = true; send({ t: 'hit', to: r.id, dmg: b.dmg ?? (me.fm.T.gunDmg || 7) }); hitMarker = 0.25; particles.puff(b.p.x, b.p.y, b.p.z, { s0: 1, s1: 3, life: 0.3, fire: true, col: [1, 0.8, 0.4], a: 1 }); break; }
     }
-    if (!dead && b.mine && mission.hitTest(prev, b.p, me.fm.T.gunDmg || 7)) { dead = true; hitMarker = 0.25; particles.puff(b.p.x, b.p.y, b.p.z, { s0: 1, s1: 3, life: 0.3, fire: true, col: [1, 0.8, 0.4], a: 1 }); }
+    if (!dead && b.mine && mission.hitTest(prev, b.p, b.dmg ?? (me.fm.T.gunDmg || 7))) { dead = true; hitMarker = 0.25; particles.puff(b.p.x, b.p.y, b.p.z, { s0: 1, s1: 3, life: 0.3, fire: true, col: [1, 0.8, 0.4], a: 1 }); }
     if (!dead && b.bot && me.alive && me.fm && segSphere(prev, b.p, me.fm.pos, me.fm.T.len * 0.45)) { dead = true; damageMe(4, b.bot); }
     if (dead) { bullets[i] = bullets[bullets.length - 1]; bullets.pop(); continue; }
     if (n < 600) { dm.position.copy(b.p); dm.lookAt(prev); dm.updateMatrix(); tracers.setMatrixAt(n++, dm.matrix); }
@@ -656,7 +657,7 @@ function onState(m) {
   if (!r || r.key !== m.k) {
     if (r) removeRemote(m.id, true);
     r = { id: m.id, key: m.k, name: m.n, snaps: [], disp: new THREE.Vector3(...m.p), dq: new THREE.Quaternion(), vel: new THREE.Vector3(), alive: true, mesh: null, label: nameSprite(m.n), kills: 0, deaths: 0 };
-    scene.add(r.label); remotes.set(m.id, r);
+    scene.add(r.label); remotes.set(m.id, r); setTimeout(sendBase, 300 + Math.random() * 700);
     loadModel(m.k).then((o) => { if (remotes.get(m.id) !== r) return; r.mesh = o; scene.add(o); applyLivery(o, r.lv, TYPES[r.key]); });
   }
   r.name = m.n; r.flare = m.fl ? performance.now() - m.fl : r.flare;
@@ -740,7 +741,8 @@ function handle(m) {
     case 'kill': addKill(m.killer, m.id, m.kn, m.vn, m.why); break;
     case 'boom': { const i = bombs.findIndex((b) => b.bid === m.bid); if (i >= 0) { scene.remove(bombs[i].mesh); bombs.splice(i, 1); } bigBoom(new THREE.Vector3(...m.p), Math.min(3, +m.pw || 1), m.id); break; }
     case 'chat': chatLine(`<b style="color:#ffd36b">${esc(m.n)}:</b> ${esc(m.m)}`); break;
-    case 'leave': removeRemote(m.leaver); break;
+    case 'leave': removeRemote(m.leaver); bases.remove(m.leaver); break;
+    case 'base': { const b = sanitizeBase(m.b, TYPES); if (b && !bases.validate(b)) bases.build(m.id, b, false); else bases.remove(m.id); break; }
   }
 }
 const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
@@ -969,6 +971,7 @@ function drawHUD(ctx, W, H, vr) {
   // mini harita
   drawMini(ctx, vr ? W - 330 : isTouch ? 10 : W - 230 * s - 12, vr ? H - 330 : isTouch ? 44 : H - 230 * s - 12, vr ? 300 : isTouch ? Math.min(150, H * 0.32) : 230 * s);
   mission.drawHUD(ctx, W, H, camera, s);
+  { const bp = bases.hudMark(); if (bp && !vr) { const d = bp.distanceTo(fm.pos); if (d > 1500) { const v = bp.clone().project(camera); if (v.z < 1 && Math.abs(v.x) < 0.95 && Math.abs(v.y) < 0.92) { const x = (v.x + 1) / 2 * W, y = (1 - v.y) / 2 * H; ctx.fillStyle = bases.own.col; ctx.strokeStyle = '#fff'; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.moveTo(x, y - 9); ctx.lineTo(x + 8, y); ctx.lineTo(x, y + 9); ctx.lineTo(x - 8, y); ctx.closePath(); ctx.fill(); ctx.stroke(); ctx.font = `600 ${12 * s}px Rajdhani, sans-serif`; ctx.textAlign = 'center'; ctx.fillText(`ÜSSÜM ${(d / 1000).toFixed(1)} km`, x, y + 22); } } } }
   if (hurt > 0 && !vr) { ctx.fillStyle = `rgba(255,0,0,${hurt * 0.5})`; ctx.fillRect(0, 0, W, H); }
   ctx.restore();
 }
@@ -982,7 +985,8 @@ function drawMini(ctx, x, y, size) {
   ctx.font = '600 11px Rajdhani, sans-serif'; ctx.fillStyle = '#fff'; ctx.textAlign = 'center';
   for (const l of LANDMARK_LABELS) { const [a, b] = toM(l.p[0], l.p[1]); if (a > x && a < x + size && b > y && b < y + size) { ctx.fillRect(a - 1.5, b - 1.5, 3, 3); } }
   for (const [mx, mz, mc] of mission.miniMarks()) { const [a, b] = toM(mx, mz); ctx.fillStyle = mc; ctx.beginPath(); ctx.arc(THREE.MathUtils.clamp(a, x + 4, x + size - 4), THREE.MathUtils.clamp(b, y + 4, y + size - 4), 4, 0, 7); ctx.fill(); }
-  for (const r of remotes.values()) { if (!r.alive) continue; const [a, b] = toM(r.disp.x, r.disp.z); ctx.fillStyle = r.id === lockId ? '#ff4040' : '#ffd36b'; ctx.beginPath(); ctx.arc(THREE.MathUtils.clamp(a, x + 4, x + size - 4), THREE.MathUtils.clamp(b, y + 4, y + size - 4), 4, 0, 7); ctx.fill(); }
+  for (const [bx, bz, bc, mine, bh] of bases.miniMarks()) { const [a, b] = toM(bx, bz); if (a < x - 20 || a > x + size + 20 || b < y - 20 || b > y + size + 20) continue; ctx.save(); ctx.translate(a, b); ctx.rotate(bh * D2R); ctx.fillStyle = '#111'; ctx.fillRect(-2, -12, 4, 24); ctx.restore(); ctx.fillStyle = bc; ctx.fillRect(a + 4, b - 5, 9, 9); if (mine) { ctx.strokeStyle = '#fff'; ctx.lineWidth = 1.5; ctx.strokeRect(a + 4, b - 5, 9, 9); } }
+  for (const r of remotes.values()) { if (!r.alive || (r.disp.distanceTo(fm.pos) > 6000 && !bases.radarSees(r.disp))) continue; const [a, b] = toM(r.disp.x, r.disp.z); ctx.fillStyle = r.id === lockId ? '#ff4040' : '#ffd36b'; ctx.beginPath(); ctx.arc(THREE.MathUtils.clamp(a, x + 4, x + size - 4), THREE.MathUtils.clamp(b, y + 4, y + size - 4), 4, 0, 7); ctx.fill(); }
   ctx.translate(x + size / 2, y + size / 2); ctx.rotate(fm.heading * D2R); ctx.fillStyle = '#4fc3ff'; ctx.beginPath(); ctx.moveTo(0, -9); ctx.lineTo(6, 7); ctx.lineTo(0, 3); ctx.lineTo(-6, 7); ctx.closePath(); ctx.fill();
   ctx.restore();
   ctx.strokeStyle = 'rgba(140,200,255,.5)'; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(x + size / 2, y + size / 2, size / 2, 0, 7); ctx.stroke();
@@ -1022,7 +1026,7 @@ function loop() {
   else { // menü arka planı: Manhattan üzerinde yavaş tur
     const t = performance.now() / 1000 * 0.03; camera.position.set(Math.cos(t) * 9000 - 800, 2200, Math.sin(t) * 9000 - 2000); camera.up.set(0, 1, 0); camera.lookAt(-800, 150, -2000); dolly.position.set(0, 0, 0); dolly.quaternion.identity();
   }
-  if (playing) mission.update(dt);
+  if (playing) { mission.update(dt); bases.update(dt); }
   updateBooms(dt);
   renderPreview(dt);
   if (shake > 0.01 && !renderer.xr.isPresenting) camera.position.add(_v.set((Math.random() - 0.5) * shake, (Math.random() - 0.5) * shake, (Math.random() - 0.5) * shake));
@@ -1087,3 +1091,21 @@ $('mclose').onclick = () => $('missions').classList.add('hidden');
 function rankLine() { const r = rankOf(); $('rankline').innerHTML = `🎖️ <b>${r.name}</b> · ${prog.xp} XP · ★ ${Object.values(prog.stars).reduce((a, b) => a + b, 0)} / ${MISSIONS.length * 3}`; }
 rankLine(); setInterval(rankLine, 3000);
 window.__gnyc.mission = mission; window.__gnyc.startMission = startMission; window.__gnyc.MISSIONS = MISSIONS;
+
+// ---------------- Kendi üssün ----------------
+const bases = createBases({
+  scene, TYPES, world: () => world, loadModel, applyLivery, updateLivery, liveryOf, nameSprite, particles,
+  remotes: () => remotes, missionTargets: () => mission.targets(), me: () => me, camPos: () => camera.position,
+  fireMissile: (o, v, tg) => { spawnMissile(o, v, tg, true); send({ t: 'shot', k: 'm', p: arr(o), v: arr(v), tg }); },
+  fireBullet: (p, v, dmg) => { bullets.push({ p, v, life: 3, mine: true, dmg }); if (Math.random() < 0.25) send({ t: 'shot', k: 'g', p: arr(p), v: arr(v) }); },
+  flash, feed, beep: () => audio.beep(880, 0.25, 0.08), fireAt: (p) => fires.push({ x: p.x, y: p.y, z: p.z, t: 30, s: 1 }),
+  refill: () => { const T = TYPES[me.key], LO = loadoutOf(T, (missionDef && missionDef.load) || cfg(me.key).load); me.fm.hp = T.hp; me.ammo = T.ammo || 511; me.msl = LO.m; me.bombs = LO.b; me.nM = LO.nM; me.nB = LO.nB; me.flares = T.mil || T.missiles ? 30 : 0; updateStores(); },
+});
+function allSpawns() { const b = bases.spawnPoint(); return b ? [b, ...world.spawns] : world.spawns; }
+let baseSent = 0;
+function sendBase() { if (!NET.on || !bases.own || performance.now() - baseSent < 800) return; baseSent = performance.now(); send({ t: 'base', b: bases.own }); }
+function openBase() { if (!world) return; openEditor(bases, { TYPES, world: () => world, playerName: () => $('pname').value, selType: () => selType,
+  onSaved: () => { fillMenu(); baseSent = 0; sendBase(); }, flyFromBase: () => { $('menu').classList.add('hidden'); endMission(); startGame(bases.spawnPoint()); } }); }
+$('basebtn').onclick = openBase;
+{ const waitWorld = setInterval(() => { if (world) { clearInterval(waitWorld); bases.init(); fillMenu(); } }, 200); }
+window.__gnyc.bases = bases; window.__gnyc.openBase = openBase;
