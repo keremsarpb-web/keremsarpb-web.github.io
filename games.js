@@ -70,4 +70,8 @@ window.KSB_GAMES = [
   { id: 'balkabagi-kabusu', title: 'Balkabağı Kâbusu', genre: 'korku', label: 'Korku · Kısa', plat: ['PC', 'Telefon'], fit: 'land',
     pitch: 'Fenerinin ışığında beş mum bul. Dev balkabağı canavar her mumda biraz daha hızlanıyor.',
     keys: [['WASD', 'yürü'], ['Fare', 'bak'], ['Shift', 'koş']] },
+  { id: 'oda-esyalari', title: 'Odamdaki Eşyalar', genre: 'rahat', label: 'Eğitim · İngilizce', plat: ['Telefon', 'PC'],
+    pitch: 'Odandaki 40 eşyanın İngilizcesini öğren: resme dokun, dinle, "Where is my bed?" gibi cümleleri Türkçesiyle duy. Kendi eşyanın fotoğrafını çek, yapay zekâ doğru mu diye baksın ve puan kazan, puanlarla karakter al.',
+    keys: [['Dokun', 'İngilizcesini dinle'], ['📷', 'fotoğraf çek'], ['🎯', 'teste gir']],
+    note: 'Telefonda oynamak en güzeli: fotoğrafı doğrudan kamerayla çekebilirsin.' },
 ];
