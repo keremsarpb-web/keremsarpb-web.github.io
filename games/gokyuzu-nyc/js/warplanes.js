@@ -28,6 +28,30 @@ function fin(zRootLE, rc, tc, h, sweep, thick) {
   return g;
 }
 
+// ---- ulusal armalar
+const NATION = { f16: 'us', f15c: 'us', f15e: 'us', fa18e: 'us', f14: 'us', f22: 'us', f35a: 'us', f117: 'us', f4: 'us', f5: 'us', f86: 'us', a10: 'us', sr71: 'us', b52: 'us', b1b: 'us', b2: 'us', p51: 'us',
+  kaan: 'tr', hurjet: 'tr', mig15: 'ru', mig21: 'ru', mig29: 'ru', mig31: 'ru', su25: 'ru', su27: 'ru', su30: 'ru', su35: 'ru', su47: 'ru', su57: 'ru', tu160: 'ru',
+  j10: 'cn', j20: 'cn', jf17: 'pk', typhoon: 'uk', spitfire: 'uk', rafale: 'fr', m2000: 'fr', gripen: 'se', bf109: 'de' };
+const insigCache = {};
+function star(x, cx, cy, r, ri) { x.beginPath(); for (let i = 0; i < 10; i++) { const a = -Math.PI / 2 + i * Math.PI / 5, rr = i % 2 ? ri : r; x.lineTo(cx + Math.cos(a) * rr, cy + Math.sin(a) * rr); } x.closePath(); }
+function rings(x, cols) { cols.forEach((c, i) => { x.fillStyle = c; x.beginPath(); x.arc(64, 64, 60 * (1 - i / cols.length * 0.95), 0, 7); x.fill(); }); }
+function insignia(n) {
+  if (insigCache[n]) return insigCache[n];
+  const c = document.createElement('canvas'); c.width = c.height = 128; const x = c.getContext('2d');
+  if (n === 'us') { x.fillStyle = '#f2f2f2'; x.fillRect(4, 50, 120, 28); x.fillStyle = '#b5182b'; x.fillRect(4, 60, 120, 8); x.fillStyle = '#1f3a7a'; x.beginPath(); x.arc(64, 64, 40, 0, 7); x.fill(); x.fillStyle = '#f2f2f2'; star(x, 64, 66, 36, 14); x.fill(); }
+  else if (n === 'ru') { star(x, 64, 68, 62, 25); x.fillStyle = '#1d3f8f'; x.fill(); star(x, 64, 68, 52, 21); x.fillStyle = '#ffffff'; x.fill(); star(x, 64, 68, 42, 17); x.fillStyle = '#d11a1a'; x.fill(); }
+  else if (n === 'cn') { star(x, 64, 68, 58, 23); x.fillStyle = '#f5d000'; x.fill(); star(x, 64, 68, 48, 19); x.fillStyle = '#d11a1a'; x.fill(); }
+  else if (n === 'tr') rings(x, ['#e30a17', '#ffffff', '#e30a17']);
+  else if (n === 'uk') rings(x, ['#1f3a7a', '#ffffff', '#c8102e']);
+  else if (n === 'fr') rings(x, ['#c8102e', '#ffffff', '#1f3a7a']);
+  else if (n === 'pk') rings(x, ['#01411c', '#ffffff', '#01411c']);
+  else if (n === 'se') { rings(x, ['#1f5aa6']); x.fillStyle = '#f5c400'; for (const [a, b] of [[64, 38], [42, 78], [86, 78]]) { x.beginPath(); x.arc(a, b, 12, 0, 7); x.fill(); } }
+  else if (n === 'de') { x.fillStyle = '#ffffff'; x.fillRect(46, 8, 36, 112); x.fillRect(8, 46, 112, 36); x.fillStyle = '#111'; x.fillRect(54, 8, 20, 112); x.fillRect(8, 54, 112, 20); }
+  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4;
+  return (insigCache[n] = new THREE.MeshStandardMaterial({ map: t, transparent: true, roughness: 0.55, metalness: 0.1, polygonOffset: true, polygonOffsetFactor: -4, depthWrite: false }));
+}
+const glowMat = () => new THREE.MeshBasicMaterial({ color: 0xff5a1f, transparent: true, opacity: 0.25, blending: THREE.AdditiveBlending, depthWrite: false, toneMapped: false });
+
 export function buildWarplane(sp, T) {
   const L = T.len, span = T.span, R = sp.R, wx = sp.wx || 1.2, flat = !!sp.flat;
   const skin = [], dark = [], glass = [], parts = new THREE.Group();
@@ -49,6 +73,10 @@ export function buildWarplane(sp, T) {
     const cl = sp.bomber ? L * 0.035 : L * 0.14, cz = sp.prop ? -L * 0.02 : -L / 2 + noseLen * (sp.bomber ? 0.55 : 0.95) + cl * 0.3;
     const cg = new THREE.SphereGeometry(1, 20, 12); cg.scale(R * (sp.bomber ? 0.6 : 0.5) * Math.min(wx, 1.3), R * (sp.bomber ? 0.4 : 0.55), cl);
     cg.translate(0, R * (sp.bomber ? 0.45 : 0.72) * (sp.hy || 0.92), cz); glass.push(cg);
+    if (!sp.bomber) { const top = R * 0.72 * (sp.hy || 0.92) + R * 0.55;
+      const bar = new THREE.BoxGeometry(0.07, 0.07, cl * 1.7); bar.translate(0, top - 0.02, cz); dark.push(bar);
+      const bow = new THREE.TorusGeometry(R * 0.5 * Math.min(wx, 1.3), 0.05, 6, 16, Math.PI); bow.scale(1, 1.1, 1); bow.translate(0, R * 0.72 * (sp.hy || 0.92), cz + cl * 0.35); dark.push(bow);
+      const bow2 = new THREE.TorusGeometry(R * 0.5 * Math.min(wx, 1.3) * 0.9, 0.05, 6, 16, Math.PI); bow2.translate(0, R * 0.72 * (sp.hy || 0.92), cz - cl * 0.45); dark.push(bow2); }
     T.cockpit = [0, R * (sp.bomber ? 0.45 : 0.72) * (sp.hy || 0.92) + R * 0.2, cz - (sp.bomber ? 0 : cl * 0.15)];
   }
   // ---- kanat
@@ -74,10 +102,11 @@ export function buildWarplane(sp, T) {
     }
   }
   // ---- motorlar (kuyruk lülesi) ve art yakıcı alevi
-  const abList = [];
+  const abList = [], glowList = [];
   const nozzle = (x, y, z, r, len = 1.3) => {
     const n = new THREE.CylinderGeometry(r, r * 0.92, len, 18, 1, true); n.rotateX(Math.PI / 2); n.translate(x, y, z); dark.push(n);
     const inner = new THREE.CircleGeometry(r * 0.85, 16); inner.translate(x, y, z + len * 0.3); dark.push(inner);
+    glowList.push([x, y, z + len * 0.28, r * 0.8]);
     if (T.ab) abList.push([x, y, z + len / 2, r]);
   };
   if (sp.eng) { const [n, r, sx = 0] = sp.eng; for (let i = 0; i < n; i++) nozzle(n === 1 ? 0 : (i ? sx : -sx), 0, L / 2 + 0.3, r); }
@@ -127,16 +156,30 @@ export function buildWarplane(sp, T) {
     const tipC = new THREE.Mesh(new THREE.ConeGeometry(0.09, 0.3, 8), weaponMat); tipC.rotation.x = -Math.PI / 2; tipC.position.z = -1.65; m.add(tipC);
     for (let f = 0; f < 4; f++) { const fn = new THREE.Mesh(new THREE.BoxGeometry(0.02, 0.32, 0.3), weaponMat); fn.position.set(Math.sin(f * Math.PI / 2) * 0.13, Math.cos(f * Math.PI / 2) * 0.13, 1.35); fn.rotation.z = f * Math.PI / 2; m.add(fn); }
     m.position.set(x, y, z); extra.add(m);
+    const py = new THREE.BoxGeometry(0.16, 0.36, Math.min(2.2, chordAt(x) * 0.55)); py.translate(x, wy - 0.13, z); skin.push(py);
     const b = new THREE.Group(); b.name = 'pyl_b_' + i;
     const bb = new THREE.Mesh(new THREE.CapsuleGeometry(0.2, 2.4, 6, 12), bombMat); bb.rotation.x = Math.PI / 2; b.add(bb);
     for (let f = 0; f < 4; f++) { const fn = new THREE.Mesh(new THREE.BoxGeometry(0.02, 0.42, 0.38), bombMat); fn.position.set(Math.sin(f * Math.PI / 2) * 0.2, Math.cos(f * Math.PI / 2) * 0.2, 1.35); fn.rotation.z = f * Math.PI / 2; b.add(fn); }
     b.position.set(x, y - 0.1, z); extra.add(b);
+  }
+  // ---- ulusal armalar (kanat üstü ve gövde yanları)
+  const nat = NATION[T.id];
+  if (nat) {
+    const im = insignia(nat), top = wy + wingThick / 2 + 0.015;
+    const ws = Math.min(span * 0.11, sp.bomber ? 3.2 : 2.0), wxp = span * 0.33;
+    for (const sd of [-1, 1]) {
+      const g = new THREE.PlaneGeometry(ws, ws); g.rotateX(-Math.PI / 2); const zc = wingLE(wxp) + chordAt(wxp) * 0.5;
+      const m = new THREE.Mesh(g, im); m.position.set(sd * wxp, top, zc); m.renderOrder = 2; extra.add(m);
+      const fs = Math.min(R * 1.0, 1.6), fg = new THREE.PlaneGeometry(fs, fs); fg.rotateY(sd * Math.PI / 2);
+      const f = new THREE.Mesh(fg, im); f.position.set(sd * (R * wx * (flat ? 0.88 : 0.97) + 0.03), R * 0.05, L * 0.24); f.renderOrder = 2; extra.add(f);
+    }
   }
   // ---- seyir ışıkları
   for (const s of [-1, 1]) { const nl = new THREE.Mesh(new THREE.SphereGeometry(Math.max(0.09, L * 0.006), 8, 6), new THREE.MeshBasicMaterial({ color: s > 0 ? 0x22ff44 : 0xff2222 })); nl.position.set(s * span / 2, wy + 0.05, wingLE(span / 2) + tc * 0.5); extra.add(nl); }
   // ---- birleştir
   const merge = (list, mat, tag) => { for (const g of list) { if (g.index) { /* ok */ } const m = new THREE.Mesh(g, mat); m.castShadow = m.receiveShadow = true; if (tag) m.userData.skin = true; parts.add(m); } };
   merge(skin, skinMat(), true); merge(dark, darkMat); merge(glass, sp.bomber ? bomberGlass : glassMat);
+  for (const [x, y, z, r] of glowList) { const gm = new THREE.Mesh(new THREE.CircleGeometry(r, 18), glowMat()); gm.position.set(x, y, z); gm.name = 'glow'; extra.add(gm); }
   for (const [x, y, z, r] of abList) { const ab = new THREE.Mesh(new THREE.ConeGeometry(r * 0.9, r * 9, 16, 1, true), new THREE.MeshBasicMaterial({ color: 0xff8a3a, transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false })); ab.rotation.x = -Math.PI / 2; ab.position.set(x, y, z + r * 4.5); ab.name = 'ab'; extra.add(ab); }
   extra.traverse((o) => { if (o.isMesh) { o.castShadow = true; } });
   const root = new THREE.Group(); root.add(parts, extra);

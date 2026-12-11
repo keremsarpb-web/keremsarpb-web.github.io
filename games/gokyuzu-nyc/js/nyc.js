@@ -9,7 +9,7 @@ export const LAND_Y = 1.5;          // kara yüksekliği
 export const GRID_ANGLE = -29 * Math.PI / 180; // Manhattan ızgarası
 const GA = [0.4848, -0.8746], GB = [0.8746, 0.4848]; // cadde (kuzey) ve bulvar (doğu) yönü
 const GO = ll(40.7484, -73.9857); // ızgara orijini: 5. Bulvar / 34. Sokak
-const g2w = (a, b) => [GO[0] + GA[0] * a + GB[0] * b, GO[1] + GA[1] * a + GB[1] * b];
+export const g2w = (a, b) => [GO[0] + GA[0] * a + GB[0] * b, GO[1] + GA[1] * a + GB[1] * b];
 
 export const cityUniforms = { uNight: { value: 0 } };
 export const TER = 100000, SEG = 400, STEP = 2 * TER / SEG; // dış arazi: 200 x 200 km
@@ -81,7 +81,7 @@ const LANDMARKS = [
   { name: 'Chrysler', at: [40.7516, -73.9755], parts: [['box', 60, 60, 0, 200], ['box', 40, 40, 200, 240], ['cone', 19, 240, 300], ['cyl', 1.2, 0.2, 300, 319]], color: 0xc9cdd2, metal: 1 },
   { name: '432 Park Avenue', at: [40.7616, -73.9719], parts: [['box', 28, 28, 0, 426]], color: 0xd9d6ce },
   { name: 'Central Park Tower', at: [40.7663, -73.9810], parts: [['box', 42, 30, 0, 472]], color: 0x7f97a8, glass: 1 },
-  { name: 'Steinway Tower', at: [40.7646, -73.9772], parts: [['box', 18, 60, 0, 435]], color: 0xa89884 },
+  { name: 'Steinway Tower', at: [40.7652, -73.9786], parts: [['box', 18, 60, 0, 435]], color: 0xa89884 },
   { name: 'One Vanderbilt', at: [40.7530, -73.9787], parts: [['taper', 45, 25, 0, 390], ['cyl', 1.2, 0.3, 390, 427]], color: 0x9fb0bd, glass: 1 },
   { name: '30 Hudson Yards', at: [40.7540, -74.0010], parts: [['box', 55, 55, 0, 395]], color: 0x8ea3b3, glass: 1 },
   { name: 'Bank of America Tower', at: [40.7556, -73.9846], parts: [['taper', 50, 30, 0, 300], ['cyl', 1.5, 0.3, 300, 366]], color: 0xa9bdca, glass: 1 },
@@ -244,6 +244,7 @@ export function buildWorld(scene, renderer, onProgress = () => {}) {
   const lmPos = LANDMARKS.map(l => ll(l.at[0], l.at[1]));
   const nearLandmark = (x, z, r) => lmPos.some(([a, b]) => (a - x) ** 2 + (b - z) ** 2 < r * r);
   const CH = 4000, chunks = new Map();
+  const obstacleLights = [], waterTowers = [];
   const pushB = (x, z, rot, w, d, h, color, base = LAND_Y) => {
     const k = Math.floor((x + 2 * TER) / CH) + ',' + Math.floor((z + 2 * TER) / CH);
     let a = chunks.get(k); if (!a) chunks.set(k, a = []);
@@ -270,7 +271,8 @@ export function buildWorld(scene, renderer, onProgress = () => {}) {
     const whole = tall > 140 && R() < 0.35;
     const nB = whole ? 1 : 2 + Math.floor(R() * 4), nA = whole ? 1 : (R() < 0.55 ? 1 : 2);
     for (let i = 0; i < nB; i++) for (let j = 0; j < nA; j++) {
-      const lb0 = b0 + (b1 - b0) * i / nB, lb1 = b0 + (b1 - b0) * (i + 1) / nB, la0 = a0 + (a1 - a0) * j / nA, la1 = a0 + (a1 - a0) * (j + 1) / nA;
+      let lb0 = b0 + (b1 - b0) * i / nB, lb1 = b0 + (b1 - b0) * (i + 1) / nB; const la0 = a0 + (a1 - a0) * j / nA, la1 = a0 + (a1 - a0) * (j + 1) / nA;
+      if (m === -1 && i === 0) lb0 += 7; if (m === -2 && i === nB - 1) lb1 -= 7; // 6. Bulvar geniş (Avenue of the Americas)
       const ins = whole ? 6 : 1.5;
       const c0 = g2w(la0 + ins, lb0 + ins), c1 = g2w(la1 - ins, lb1 - ins), c2 = g2w(la0 + ins, lb1 - ins), c3 = g2w(la1 - ins, lb0 + ins);
       if (code(c0[0], c0[1]) < 200 || code(c1[0], c1[1]) < 200 || code(c2[0], c2[1]) < 200 || code(c3[0], c3[1]) < 200) continue;
@@ -278,7 +280,14 @@ export function buildWorld(scene, renderer, onProgress = () => {}) {
       if (nearLandmark(c[0], c[1], 75)) continue;
       let h = 16 + 24 * R() + tall * (0.3 + 0.7 * R() ** 1.4);
       if (tall > 120 && R() < 0.04) h *= 1.55;
-      pushB(c[0], c[1], GRID_ANGLE, (lb1 - lb0) - ins * 2, (la1 - la0) - ins * 2, h, pick(h));
+      const bw = (lb1 - lb0) - ins * 2, bd = (la1 - la0) - ins * 2, colr = pick(h);
+      pushB(c[0], c[1], GRID_ANGLE, bw, bd, h, colr);
+      if (h > 130) { // kademeli tepe
+        const h2 = h * (0.1 + R() * 0.12); pushB(c[0], c[1], GRID_ANGLE, bw * 0.68, bd * 0.68, h2, colr, LAND_Y + h);
+        if (h > 170 && R() < 0.55) { const h3 = h * 0.07; pushB(c[0], c[1], GRID_ANGLE, bw * 0.4, bd * 0.4, h3, colr, LAND_Y + h + h2); obstacleLights.push(c[0], LAND_Y + h + h2 + h3 + 1, c[1]); }
+        if (h > 240 && R() < 0.6) { const ah = 25 + R() * 45, top = LAND_Y + h + h2; pushB(c[0], c[1], 0, 1.6, 1.6, ah, 0x8a8f94, top); obstacleLights.push(c[0], top + ah + 1, c[1]); }
+        else obstacleLights.push(c[0], LAND_Y + h + h2 + 1, c[1]);
+      } else if (h > 14 && h < 70 && R() < 0.2) waterTowers.push(c[0] + (R() - 0.5) * bw * 0.4, LAND_Y + h, c[1] + (R() - 0.5) * bd * 0.4);
     }
   }
   onProgress(0.45);
@@ -299,6 +308,8 @@ export function buildWorld(scene, renderer, onProgress = () => {}) {
       if (code(x0, z0) !== 128 || code(x1, z1) !== 128 || code(x0, z1) !== 128 || code(x1, z0) !== 128) continue;
       const h = 7 + 14 * R() + boost * (0.25 + 0.75 * R() ** 1.3);
       pushB((x0 + x1) / 2, (z0 + z1) / 2, 0, x1 - x0, z1 - z0, h, pick(h));
+      if (h > 120) { pushB((x0 + x1) / 2, (z0 + z1) / 2, 0, (x1 - x0) * 0.65, (z1 - z0) * 0.65, h * 0.12, pick(h), LAND_Y + h); obstacleLights.push((x0 + x1) / 2, LAND_Y + h * 1.12 + 1, (z0 + z1) / 2); }
+      else if (h > 12 && h < 45 && dist < 9000 && R() < 0.09) waterTowers.push((x0 + x1) / 2, LAND_Y + h, (z0 + z1) / 2);
     }
   }
   onProgress(0.6);
@@ -503,6 +514,61 @@ export function buildWorld(scene, renderer, onProgress = () => {}) {
     }
   }
   const lg = new THREE.BufferGeometry(); lg.setAttribute('position', new THREE.Float32BufferAttribute(lightPts, 3)); lg.setAttribute('color', new THREE.Float32BufferAttribute(lightCols, 3));
+  // ---- New York'un ahşap su kuleleri
+  {
+    const wood = new THREE.MeshStandardMaterial({ color: 0x6b4a33, roughness: 0.9 });
+    const tank = new THREE.CylinderGeometry(2.6, 2.6, 4.6, 12).translate(0, 4.6, 0), roof = new THREE.ConeGeometry(2.9, 2.2, 12).translate(0, 8.0, 0);
+    const legs = new THREE.BoxGeometry(4.2, 2.3, 4.2).translate(0, 1.15, 0);
+    const g = mergeGeometries([tank.toNonIndexed(), roof.toNonIndexed(), legs.toNonIndexed()]);
+    const n = waterTowers.length / 3, im = new THREE.InstancedMesh(g, wood, n), d = new THREE.Object3D();
+    for (let i = 0; i < n; i++) { d.position.set(waterTowers[i * 3], waterTowers[i * 3 + 1], waterTowers[i * 3 + 2]); d.rotation.y = R() * 6.28; d.scale.setScalar(0.85 + R() * 0.4); d.updateMatrix(); im.setMatrixAt(i, d.matrix); }
+    im.computeBoundingSphere(); im.castShadow = true; im.receiveShadow = true; scene.add(im);
+  }
+  const obsGeo = new THREE.BufferGeometry(); obsGeo.setAttribute('position', new THREE.Float32BufferAttribute(obstacleLights, 3));
+  const obsMat = new THREE.PointsMaterial({ color: 0xff2a1a, size: 4, sizeAttenuation: false, transparent: true, opacity: 0, depthWrite: false, toneMapped: false });
+  scene.add(new THREE.Points(obsGeo, obsMat));
+  // ---- gece trafiği: caddelerde hareket eden far ve stop lambaları
+  const trafficU = { uTime: { value: 0 }, uNight: cityUniforms.uNight };
+  {
+    const st = [], dr = [], ln = [], sp = [], ph = [], cl = [];
+    const addSeg = (x0, z0, x1, z1) => {
+      const L = Math.hypot(x1 - x0, z1 - z0); if (L < 120) return;
+      const dx = (x1 - x0) / L, dz = (z1 - z0) / L, nx = -dz, nz = dx;
+      for (const side of [-1, 1]) {
+        const cars = Math.floor(L / 55 * (0.6 + R() * 0.6));
+        for (let i = 0; i < cars; i++) {
+          const ox = nx * side * 4, oz = nz * side * 4;
+          if (side > 0) { st.push(x0 + ox, LAND_Y + 1.2, z0 + oz); dr.push(dx, 0, dz); } else { st.push(x1 + ox, LAND_Y + 1.2, z1 + oz); dr.push(-dx, 0, -dz); }
+          ln.push(L); sp.push(7 + R() * 9); ph.push(R() * L);
+          const head = R() < 0.5; cl.push(head ? 1 : 1, head ? 0.92 : 0.12, head ? 0.75 : 0.08);
+        }
+      }
+    };
+    const runs = (pt, n, stepLen, test) => { let s0 = null; for (let i = 0; i <= n; i++) { const ok = i < n && test(pt(i)); if (ok && s0 === null) s0 = i; if (!ok && s0 !== null) { const a = pt(s0), b = pt(i - 1); addSeg(a[0], a[1], b[0], b[1]); s0 = null; } } };
+    const onMan = (p) => code(p[0], p[1]) > 200;
+    for (let m = -12; m <= 12; m++) runs((i) => g2w(-6000 + i * 40, m * 260 + 15), 540, 40, onMan); // bulvarlar
+    for (let k = -75; k <= 195; k += 2) runs((i) => g2w(k * 80 + 9, -3200 + i * 40), 160, 40, onMan); // sokaklar
+    const tg = new THREE.BufferGeometry();
+    tg.setAttribute('position', new THREE.Float32BufferAttribute(st, 3)); tg.setAttribute('dir', new THREE.Float32BufferAttribute(dr, 3));
+    tg.setAttribute('len', new THREE.Float32BufferAttribute(ln, 1)); tg.setAttribute('spd', new THREE.Float32BufferAttribute(sp, 1));
+    tg.setAttribute('phase', new THREE.Float32BufferAttribute(ph, 1)); tg.setAttribute('color', new THREE.Float32BufferAttribute(cl, 3));
+    const tm = new THREE.ShaderMaterial({ uniforms: trafficU, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, toneMapped: false,
+      vertexShader: `attribute vec3 dir; attribute float len, spd, phase; attribute vec3 color; uniform float uTime, uNight; varying vec3 vC; varying float vA;
+        #include <common>
+        #include <logdepthbuf_pars_vertex>
+        void main() { vec3 p = position + dir * mod(phase + uTime * spd, len); vec4 mv = modelViewMatrix * vec4(p, 1.0);
+          gl_Position = projectionMatrix * mv; gl_PointSize = clamp(1400.0 / -mv.z, 1.2, 5.0) * step(0.05, uNight); vC = color; vA = uNight * clamp(1.0 - (-mv.z - 6000.0) / 9000.0, 0.0, 1.0);
+          #include <logdepthbuf_vertex>
+        }`,
+      fragmentShader: `varying vec3 vC; varying float vA;
+        #include <common>
+        #include <logdepthbuf_pars_fragment>
+        void main() {
+          #include <logdepthbuf_fragment>
+          vec2 c = gl_PointCoord - 0.5; float a = smoothstep(0.5, 0.1, length(c)) * vA; if (a < 0.01) discard; gl_FragColor = vec4(vC * 1.6, a); }`,
+    });
+    const tp = new THREE.Points(tg, tm); tp.frustumCulled = false; scene.add(tp);
+  }
   const lightsMat = new THREE.PointsMaterial({ size: 3.5, vertexColors: true, sizeAttenuation: false, transparent: true, opacity: 0.0, depthWrite: false });
   scene.add(new THREE.Points(lg, lightsMat));
   // havadan başlangıç noktaları
@@ -559,7 +625,16 @@ export function buildWorld(scene, renderer, onProgress = () => {}) {
       }
     return out;
   };
-  return { groundAt, hit, isLand, destroy, spawns, runways, mini, buildingCount: total, lightsMat, beacons: scene };
+  const findBuilding = (x, z, r, minH = 15, maxH = 1e9) => {
+    let best = null, bd = 1e9;
+    for (let ix = Math.floor((x - r) / CELL); ix <= Math.floor((x + r) / CELL); ix++)
+      for (let iz = Math.floor((z - r) / CELL); iz <= Math.floor((z + r) / CELL); iz++) {
+        const a = grid.get(ix * 100003 + iz); if (!a) continue;
+        for (const c of a) { if (c.dead || c.grp || c.pad || c.hw < 6) continue; const h = c.h0 - Math.max(c.y0 + 6, 0); if (h < minH || h > maxH) continue; const d = Math.hypot(c.x - x, c.z - z); if (d < r && d < bd) { bd = d; best = c; } }
+      }
+    return best;
+  };
+  return { groundAt, hit, isLand, destroy, findBuilding, spawns, runways, mini, buildingCount: total, lightsMat, obsMat, trafficU, beacons: scene };
 }
 
 export const LANDMARK_LABELS = [...LANDMARKS.map(l => ({ name: l.name, p: ll(l.at[0], l.at[1]) })), { name: 'Özgürlük Heykeli', p: ll(40.6892, -74.0445) }, { name: 'Central Park', p: ll(40.7825, -73.9655) }];
