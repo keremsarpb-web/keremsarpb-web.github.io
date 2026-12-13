@@ -242,6 +242,7 @@ function blokKapat() {
   const sirali = [...b.cmler].sort((x, y) => x - y);
   const cm = sirali[Math.floor(sirali.length / 2)];
   const t = b.zamanlar.reduce((s, x) => s + x, 0) / b.zamanlar.length;
+  const genislik = genislikTahmin(b.acilar, cm);
   const rad = a * Math.PI / 180;
   const x = cm * Math.cos(rad), y = cm * Math.sin(rad);
 
@@ -267,15 +268,64 @@ function blokKapat() {
     enIyi.radyal = (1 - k) * enIyi.radyal + k * radyal;
     enIyi.olcumSayisi++;
     enIyi.iz.push({ x, y }); if (enIyi.iz.length > 6) enIyi.iz.shift();
-    Object.assign(enIyi, { x, y, a, cm, t, tur: turNo });
+    Object.assign(enIyi, { x, y, a, cm, t, tur: turNo, genislik });
     if (alarmVar && enIyi.hiz >= 1) {
       el('alarmYazi').textContent = `⚠ HAREKET ALGILANDI!  ${Math.round(a)}°, ${cm} cm, hız ${enIyi.hiz.toFixed(1)} cm/s`;
     }
   } else {
-    nesneler.push({ id: ++sonNesneId, x, y, a, cm, t, tur: turNo, vx: 0, vy: 0, hiz: 0, radyal: 0, olcumSayisi: 0, iz: [{ x, y }] });
+    nesneler.push({ id: ++sonNesneId, x, y, a, cm, t, tur: turNo, genislik, vx: 0, vy: 0, hiz: 0, radyal: 0, olcumSayisi: 0, iz: [{ x, y }] });
   }
   nesneler = nesneler.filter(n => performance.now() - n.t < 15000);   // 15 sn görünmeyeni unut
   nesneListesiYaz();
+}
+
+// ---------- cisim şekli ----------
+// HC-SR04'ün ses konisi ~15° genişliktedir, bu yüzden cisimler olduğundan geniş görünür.
+// Genişlik tahmininden koninin payını (her kenarda ~5°) düşüyoruz.
+const KONI_PAYI = 2 * Math.tan(5 * Math.PI / 180);
+function genislikTahmin(acilar, cm) {
+  const yay = (Math.max(...acilar) - Math.min(...acilar) + 1) * Math.PI / 180 * cm;
+  return Math.max(2, yay - cm * KONI_PAYI);
+}
+
+// Son 4 saniyedeki okumalardan, açıca ve mesafece birbirine yakın olanları tek cisim sayar.
+function sekilleriBul(now) {
+  const sekiller = [];
+  let s = null;
+  for (let a = 0; a <= 180; a++) {
+    const n = noktalar[a];
+    const gecerli = n && n.cm > 0 && n.cm <= menzil && now - n.t < 4000;
+    if (gecerli && s && a - s.sonA <= 3 && Math.abs(n.cm - s.sonCm) <= BLOK_FARK_CM) {
+      s.ham.push({ a, cm: n.cm, t: n.t }); s.sonA = a; s.sonCm = n.cm;
+    } else if (gecerli) {
+      s = { ham: [{ a, cm: n.cm, t: n.t }], sonA: a, sonCm: n.cm };
+      sekiller.push(s);
+    } else if (s && a - s.sonA > 3) {
+      s = null;
+    }
+  }
+  return sekiller.map(s => {
+    const h = s.ham;
+    // gürültüyü azalt: her noktayı komşularıyla birlikte medyana çek
+    const medyan = h.map((p, i) => {
+      const k = [h[i - 1], p, h[i + 1]].filter(Boolean).map(q => q.cm).sort((x, y) => x - y);
+      return k[Math.floor(k.length / 2)];
+    });
+    // sonra 5 noktalık ortalamayla yüzeyi yumuşat
+    const noktalar = h.map((p, i) => {
+      const k = medyan.slice(Math.max(0, i - 2), i + 3);
+      return { a: p.a, cm: k.reduce((t, x) => t + x, 0) / k.length };
+    });
+    const acilar = h.map(p => p.a);
+    const sirali = noktalar.map(p => p.cm).sort((x, y) => x - y);
+    const cm = sirali[Math.floor(sirali.length / 2)];
+    return {
+      noktalar, cm,
+      a: acilar.reduce((t, x) => t + x, 0) / acilar.length,
+      genislik: genislikTahmin(acilar, cm),
+      yas: (now - Math.max(...h.map(p => p.t))) / 1000,
+    };
+  });
 }
 
 function hizYazisi(n) {
@@ -294,7 +344,7 @@ function nesneListesiYaz() {
   for (const n of [...nesneler].sort((p, q) => p.id - q.id)) {
     const div = document.createElement('div');
     if (n.hiz >= 1) div.className = 'hareketli';
-    div.textContent = `#${n.id}  ${Math.round(n.a)}°  ${n.cm} cm  ·  ${hizYazisi(n)}`;
+    div.textContent = `#${n.id}  ${Math.round(n.a)}°  ${n.cm} cm  ·  ~${Math.round(n.genislik)} cm geniş  ·  ${hizYazisi(n)}`;
     k.appendChild(div);
   }
 }
@@ -504,10 +554,10 @@ async function baglantiKes() {
 
 // ---------- demo ----------
 const demoCisimler = [
-  { aci: 40, cm: 22, gen: 10 },
-  { aci: 95, cm: 35, gen: 8 },
-  { aci: 140, cm: 15, gen: 14 },
-  { aci: 165, cm: 45, gen: 8 },   // yavaşça yaklaşıp uzaklaşan cisim (hız ölçümü için)
+  { aci: 40, cm: 22, gen: 26, sekil: 'yuvarlak' },  // kutu / şişe gibi yuvarlak cisim
+  { aci: 95, cm: 35, gen: 16, sekil: 'duz' },       // düz yüzlü kutu
+  { aci: 140, cm: 15, gen: 30, sekil: 'egik' },     // radara çapraz duran kitap / duvar
+  { aci: 165, cm: 45, gen: 12, sekil: 'yuvarlak' }, // yavaşça yaklaşıp uzaklaşan cisim (hız ölçümü için)
 ];
 let demoYon = 1, demoSonTasima = 0, demoBas = 0;
 el('demo').onclick =() => { demoAcik ? demoDurdur() : demoBaslat(); };
@@ -533,7 +583,13 @@ function demoBaslat() {
     }
     let cm = 0;
     for (const c of demoCisimler) {
-      if (Math.abs(a - c.aci) <= c.gen / 2) cm = Math.round(c.cm + (Math.random() - 0.5) * 2);
+      const d = a - c.aci;
+      if (Math.abs(d) > c.gen / 2 + 5) continue;             // +5°: sensörün ses konisi cismi kenarlarda da görür
+      const dk = Math.max(-c.gen / 2, Math.min(c.gen / 2, d));
+      let yuzey = c.cm;                                       // cismin sensöre bakan yüzeyi
+      if (c.sekil === 'yuvarlak') { const u = Math.abs(dk) / (c.gen / 2); yuzey += c.cm * 0.22 * (1 - Math.sqrt(1 - u * u)); }
+      if (c.sekil === 'egik') yuzey += dk * 0.35;
+      cm = Math.round(yuzey + (Math.random() - 0.5) * 2);
     }
     if (!cm && Math.random() < 0.15) cm = Math.round(60 + Math.random() * 300);
     veriGeldi(a, cm, cm > 0 && cm < 30);
@@ -610,21 +666,50 @@ function ciz() {
     ctx.beginPath(); ctx.moveTo(cx, cy); ctx.lineTo(x, y); ctx.stroke();
   }
 
-  // tespitler: noktadan dışa doğru kırmızı alan + parlak nokta
-  for (let a = 0; a <= 180; a++) {
-    const n = noktalar[a];
-    if (!n || n.cm <= 0 || n.cm > menzil) continue;
-    const yas = (now - n.t) / 1000;
-    if (yas > 4) continue;
-    const alfa = 1 - yas / 4;
-    const r = R * n.cm / menzil;
-    const [x1, y1] = pt(a, r);
-    const [x2, y2] = pt(a, R);
-    ctx.strokeStyle = `rgba(255,59,59,${0.45 * alfa})`;
-    ctx.lineWidth = 5;
-    ctx.beginPath(); ctx.moveTo(x1, y1); ctx.lineTo(x2, y2); ctx.stroke();
-    ctx.fillStyle = `rgba(255,90,90,${alfa})`;
-    ctx.beginPath(); ctx.arc(x1, y1, 4, 0, 2 * Math.PI); ctx.fill();
+  // tespitler: komşu okumaları birleştirip cismin şeklini çiz ve merkezini işaretle
+  for (const s of sekilleriBul(now)) {
+    const alfa = Math.max(0.15, 1 - s.yas / 4);
+    const on = s.noktalar.map(p => pt(p.a, R * p.cm / menzil));                 // sensöre bakan yüzey
+    if (on.length === 1) {                                                       // tek okuma: küçük nokta
+      ctx.fillStyle = `rgba(255,90,90,${0.6 * alfa})`;
+      ctx.beginPath(); ctx.arc(on[0][0], on[0][1], 3, 0, 2 * Math.PI); ctx.fill();
+      continue;
+    }
+    // arka yüz görünmez: cismin kalınlığını genişliğine göre tahmin edip arkasını kapat
+    const derinlik = Math.min(s.genislik * 0.6, 15);
+    const arka = [...s.noktalar].reverse().map(p => pt(p.a, R * Math.min(menzil, p.cm + derinlik) / menzil));
+    const grad = ctx.createRadialGradient(cx, cy, R * s.cm / menzil, cx, cy, R * Math.min(menzil, s.cm + derinlik) / menzil);
+    grad.addColorStop(0, `rgba(255,59,59,${0.55 * alfa})`);
+    grad.addColorStop(1, `rgba(255,59,59,${0.05 * alfa})`);
+    ctx.fillStyle = grad;
+    ctx.beginPath();
+    [...on, ...arka].forEach(([x, y], i) => i ? ctx.lineTo(x, y) : ctx.moveTo(x, y));
+    ctx.closePath(); ctx.fill();
+    // ön yüzey: parlak kalın çizgi
+    ctx.strokeStyle = `rgba(255,110,110,${alfa})`;
+    ctx.lineWidth = 3; ctx.lineJoin = 'round'; ctx.lineCap = 'round';
+    ctx.shadowColor = '#ff3b3b'; ctx.shadowBlur = 8 * alfa;
+    ctx.beginPath(); on.forEach(([x, y], i) => i ? ctx.lineTo(x, y) : ctx.moveTo(x, y)); ctx.stroke();
+    ctx.shadowBlur = 0;
+    // merkez: nişangâh
+    const [mx, my] = pt(s.a, R * (s.cm + derinlik / 2) / menzil);
+    ctx.strokeStyle = `rgba(255,255,255,${0.9 * alfa})`;
+    ctx.lineWidth = 1.5;
+    ctx.beginPath(); ctx.arc(mx, my, 7, 0, 2 * Math.PI); ctx.stroke();
+    ctx.beginPath();
+    ctx.moveTo(mx - 12, my); ctx.lineTo(mx - 4, my); ctx.moveTo(mx + 4, my); ctx.lineTo(mx + 12, my);
+    ctx.moveTo(mx, my - 12); ctx.lineTo(mx, my - 4); ctx.moveTo(mx, my + 4); ctx.lineTo(mx, my + 12);
+    ctx.stroke();
+    ctx.fillStyle = `rgba(255,190,190,${alfa})`;
+    ctx.font = '11px Consolas, monospace';
+    ctx.textAlign = 'left';
+    const takip = nesneler.find(n => Math.abs(n.a - s.a) < 10 && Math.abs(n.cm - s.cm) < 12);
+    ctx.font = 'bold 12px Consolas, monospace';
+    const etiket = `${takip ? '#' + takip.id + '  ' : ''}${Math.round(s.cm)} cm · ~${Math.round(s.genislik)} cm`;
+    const sigmaz = mx + 14 + ctx.measureText(etiket).width > W - 4;   // sağa sığmıyorsa sola yaz
+    ctx.textAlign = sigmaz ? 'right' : 'left';
+    ctx.fillText(etiket, sigmaz ? mx - 14 : mx + 14, my - 8);
+    ctx.textAlign = 'left';
   }
 
   // tarama çizgisi
@@ -665,10 +750,11 @@ function ciz() {
       ctx.stroke();
       ctx.setLineDash([]);
     }
+    if (!hareketli) continue;                 // numara şeklin yanında yazıyor; burada sadece hız
     const [nx, ny] = ekran(n);
-    ctx.fillStyle = hareketli ? '#ffd23b' : 'rgba(182,245,201,0.85)';
+    ctx.fillStyle = '#ffd23b';
     ctx.textAlign = 'left';
-    ctx.fillText(`#${n.id} ${hareketli ? n.hiz.toFixed(1) + ' cm/s' : ''}`, nx + 10, ny - 8);
+    ctx.fillText(`#${n.id} ${n.hiz.toFixed(1)} cm/s`, nx + 14, ny + 22);
   }
   ctx.font = '12px Consolas, monospace';
 
