@@ -73,10 +73,10 @@
   <label class="etiket">Menzil
     <select id="menzil">
       <option value="30">30 cm</option>
-      <option value="50" selected>50 cm</option>
+      <option value="50">50 cm</option>
       <option value="100">100 cm</option>
       <option value="200">200 cm</option>
-      <option value="400">400 cm</option>
+      <option value="400" selected>400 cm</option>
     </select>
   </label>
   <label class="etiket" style="display:flex;align-items:center;gap:6px">Hız
@@ -114,7 +114,7 @@ const canvas = document.getElementById('ekran');
 const ctx = canvas.getContext('2d');
 const el = id => document.getElementById(id);
 
-let menzil = 50;              // cm
+let menzil = 400;             // cm (HC-SR04'ün en uzak menzili)
 let suankiAci = 90;
 let okumalar = [];            // {aci, cm, t}  son okumalar (iz için)
 const noktalar = new Array(181).fill(null);  // her açı için son nokta {cm, t}
@@ -123,7 +123,7 @@ let blok = null, bosSayac = 0;              // nesne takibi (aşağıda)
 let nesneler = [], sonNesneId = 0;
 let port = null, okuyucu = null, demoAcik = false, demoZamanlayici = null;
 
-el('menzil').onchange = e => { menzil = +e.target.value; ortamiSifirla(); };
+el('menzil').onchange = e => { menzil = +e.target.value; ortamiSifirla(); yaz('M' + menzil + '\n'); };  // lazer de bu menzile kadar yansın
 
 // ---------- hareket algılama ----------
 // Radar her açıda ne gördüğünü son birkaç turdan öğrenir ("ortam").
@@ -208,7 +208,8 @@ el('alarmAc').onclick = () => {
 // Tarama sırasında art arda gelen, mesafeleri birbirine yakın okumalar tek bir "nesne" sayılır.
 // Her nesnenin merkezi (x, y) bulunur ve bir önceki turdaki en yakın nesneyle eşleştirilir.
 // Hız = iki görülme arasındaki yer değiştirme / geçen süre.
-const BLOK_FARK_CM = 10;      // aynı nesnenin okumaları arasında en fazla bu kadar fark
+const BLOK_FARK_CM = 10;      // aynı nesnenin okumaları arasında en fazla bu kadar fark...
+const blokFark = cm => Math.max(BLOK_FARK_CM, cm * 0.08);   // ...uzakta daha fazla (uzakta ölçüm daha oynak)
 const ESLESME_CM = 10;        // eşleşme sınırı: 10 cm + her geçen saniye için 3 cm (en fazla 40)
 let turNo = 0, oncekiAci = null, taramaYonu = 0;   // her yön değişiminde yeni tur
 const DURAN_CM = 3;           // bundan az yer değiştirme = duruyor (sensör gürültüsü)
@@ -223,7 +224,7 @@ function blokOkuma(a, cm, t) {
   const icinde = cm > 0 && cm <= menzil;
   if (icinde) {
     bosSayac = 0;
-    if (blok && Math.abs(a - blok.sonA) <= 3 && Math.abs(cm - blok.sonCm) <= BLOK_FARK_CM) {
+    if (blok && Math.abs(a - blok.sonA) <= 3 && Math.abs(cm - blok.sonCm) <= blokFark(cm)) {
       blok.acilar.push(a); blok.cmler.push(cm); blok.zamanlar.push(t);
       blok.sonA = a; blok.sonCm = cm;
     } else {
@@ -252,7 +253,7 @@ function blokKapat() {
     if (n.tur === turNo) continue;                   // bu turda zaten görüldü, başka nesne olmalı
     const dtn = Math.min(15, (t - n.t) / 1000);
     const d = Math.hypot(x - (n.x + n.vx * dtn), y - (n.y + n.vy * dtn));
-    const sinir = Math.min(40, ESLESME_CM + 3 * dtn); // uzun süre görülmediyse daha uzağa gitmiş olabilir
+    const sinir = Math.max(Math.min(40, ESLESME_CM + 3 * dtn), n.cm * 0.12); // uzun süre görülmediyse ya da uzaktaysa daha geniş
     if (d < sinir && d < enIyiD) { enIyiD = d; enIyi = n; }
   }
   if (enIyi) {
@@ -295,7 +296,7 @@ function sekilleriBul(now) {
   for (let a = 0; a <= 180; a++) {
     const n = noktalar[a];
     const gecerli = n && n.cm > 0 && n.cm <= menzil && now - n.t < 4000;
-    if (gecerli && s && a - s.sonA <= 3 && Math.abs(n.cm - s.sonCm) <= BLOK_FARK_CM) {
+    if (gecerli && s && a - s.sonA <= 3 && Math.abs(n.cm - s.sonCm) <= blokFark(n.cm)) {
       s.ham.push({ a, cm: n.cm, t: n.t }); s.sonA = a; s.sonCm = n.cm;
     } else if (gecerli) {
       s = { ham: [{ a, cm: n.cm, t: n.t }], sonA: a, sonCm: n.cm };
@@ -474,7 +475,7 @@ function sunucuyaBaglan() {
     const p = e.data.split(',');
     if (p.length >= 2) {
       veriGeldi(parseFloat(p[0]), parseFloat(p[1]), p[2] === '1');
-      if (ilk) { durum('Bağlı - tarama yapılıyor', 'ok'); ilk = false; yaz('H' + beklemeMs + '\n'); }
+      if (ilk) { durum('Bağlı - tarama yapılıyor', 'ok'); ilk = false; yaz('H' + beklemeMs + '\n'); setTimeout(() => yaz('M' + menzil + '\n'), 300); }
     }
   };
   es.onopen = () => { if (ilk) durum('Sunucuya bağlandı, Arduino verisi bekleniyor...', 'ok'); };
@@ -497,6 +498,7 @@ el('baglan').onclick = async () => {
     el('baglan').classList.add('active');
     oku();
     setTimeout(() => yaz('H' + beklemeMs + '\n'), 2200);  // Arduino açılınca seçili hızı gönder
+    setTimeout(() => yaz('M' + menzil + '\n'), 2500);      // ve seçili menzili
   } catch (e) {
     port = null;
     if (e.name === 'NotFoundError') durum('Port seçilmedi.', 'err');
@@ -582,17 +584,18 @@ function demoBaslat() {
       c.cm = c.cm < 30 ? 38 : 24;
     }
     let cm = 0;
+    const k = menzil / 50;                 // demo cisimleri seçili menzile göre ölçekle
     for (const c of demoCisimler) {
       const d = a - c.aci;
       if (Math.abs(d) > c.gen / 2 + 5) continue;             // +5°: sensörün ses konisi cismi kenarlarda da görür
       const dk = Math.max(-c.gen / 2, Math.min(c.gen / 2, d));
-      let yuzey = c.cm;                                       // cismin sensöre bakan yüzeyi
-      if (c.sekil === 'yuvarlak') { const u = Math.abs(dk) / (c.gen / 2); yuzey += c.cm * 0.22 * (1 - Math.sqrt(1 - u * u)); }
-      if (c.sekil === 'egik') yuzey += dk * 0.35;
+      let yuzey = c.cm * k;                                       // cismin sensöre bakan yüzeyi
+      if (c.sekil === 'yuvarlak') { const u = Math.abs(dk) / (c.gen / 2); yuzey += Math.min(c.cm * k, 60) * 0.22 * (1 - Math.sqrt(1 - u * u)); }
+      if (c.sekil === 'egik') yuzey += dk * 0.35 * k;
       cm = Math.round(yuzey + (Math.random() - 0.5) * 2);
     }
-    if (!cm && Math.random() < 0.15) cm = Math.round(60 + Math.random() * 300);
-    veriGeldi(a, cm, cm > 0 && cm < 30);
+    // (parazit yok: yeni Arduino kodu her tespiti iki ölçümle doğruluyor)
+    veriGeldi(a, cm, cm > 0 && cm <= menzil);   // lazer menzildeki her tespitte yanar
     a += 1 * y;
     if (a >= 180) { a = 180; y = -1; }
     if (a <= 0) { a = 0; y = 1; }
