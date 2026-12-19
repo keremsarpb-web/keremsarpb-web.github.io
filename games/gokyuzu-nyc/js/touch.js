@@ -43,7 +43,7 @@ export function setupTouch(act) {
     <div class="tb" id="tBomb" style="right:max(24px, env(safe-area-inset-right)); bottom:120px">BOMBA</div>
     <div class="tb" id="tFlare" style="right:max(116px, calc(env(safe-area-inset-right) + 98px)); bottom:96px">FİŞEK</div>
     <div id="tTop">
-      <div class="tb sq" id="tGear">TAKIM</div><div class="tb sq" id="tFlap">FLAP</div><div class="tb sq" id="tBrake">FREN</div>
+      <div class="tb sq" id="tThr">GAZ</div><div class="tb sq" id="tGear">TAKIM</div><div class="tb sq" id="tFlap">FLAP</div><div class="tb sq" id="tBrake">FREN</div>
       <div class="tb sq" id="tCam">KAMERA</div><div class="tb sq" id="tSmoke">DUMAN</div><div class="tb sq" id="tMenu">MENÜ</div>
     </div>`;
   document.body.appendChild(root);
@@ -84,6 +84,7 @@ export function setupTouch(act) {
   btn('tBrake', () => { tc.brake = true; }, () => { tc.brake = false; });
   btn('tMsl', () => actions.missile()); btn('tBomb', () => actions.bomb()); btn('tFlare', () => actions.flare());
   btn('tGear', () => actions.key('KeyG')); btn('tFlap', () => actions.key('KeyF')); btn('tCam', () => actions.key('KeyC'));
+  btn('tThr', () => actions.key('KeyR'));
   btn('tSmoke', () => actions.key('KeyK')); btn('tMenu', () => actions.menu());
   document.addEventListener('gesturestart', (e) => e.preventDefault());
 }
@@ -100,6 +101,7 @@ export function updateTouchButtons(st) {
   const vis = (id, v) => { const el = document.getElementById(id); if (el) el.style.display = v ? '' : 'none'; };
   vis('tFire', st.guns); vis('tMsl', st.msl > 0); vis('tBomb', st.bombs > 0); vis('tFlare', st.flares > 0);
   vis('tGear', st.gear); vis('tFlap', st.flaps);
+  const th = document.getElementById('tThr'); if (th) { th.classList.toggle('on', st.thr > 0.05); th.textContent = st.thr > 0.05 ? `GAZ ${Math.round(st.thr * 100)}` : 'GAZ'; }
 }
 export function goFullscreenLandscape() {
   if (!isTouch) return;

@@ -271,6 +271,9 @@ addEventListener('keydown', (e) => {
   if (!playing) return;
   if (['Space', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'].includes(e.code)) e.preventDefault();
   keys.add(e.code);
+  if (isTouch && $('ctrl').value === 'mouse' && ['KeyW', 'KeyS', 'KeyA', 'KeyD', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'].includes(e.code)) {
+    $('ctrl').value = 'keys'; localStorage.setItem('gnyc-ctrl', 'keys'); flash('⌨️ Klavye algılandı: W/S burun · A/D yatış · Q/E dümen · R gaz aç/kapa');
+  }
   const fm = me.fm; if (!fm) return;
   if (e.repeat) return;
   switch (e.code) {
@@ -280,6 +283,8 @@ addEventListener('keydown', (e) => {
     case 'KeyV': fireMissile(); break;
     case 'KeyN': dropBomb(); break;
     case 'KeyL': dropFlares(); break;
+    case 'KeyR': { const heli = fm.T.kind === 'heli', on = fm.throttle > 0.05; if (on) { me.lastThr = fm.throttle; fm.throttle = 0; } else fm.throttle = heli ? Math.max(0.5, me.lastThr || 0.55) : Math.max(0.9, me.lastThr || 1);
+      flash(on ? 'Gaz: RÖLANTİ' : `Gaz: ${Math.round(fm.throttle * 100)}%${fm.T.ab && fm.throttle > 0.96 ? ' · ART YAKICI' : ''}`); audio.beep(on ? 400 : 900, 0.1); break; }
     case 'KeyK': me.smokeOn = !me.smokeOn; flash(me.smokeOn ? 'Gösteri dumanı AÇIK' : 'Gösteri dumanı KAPALI'); break;
     case 'KeyT': openChat(); e.preventDefault(); break;
     case 'KeyH': $('help').classList.toggle('hidden'); break;
@@ -1034,7 +1039,7 @@ function loop() {
   updateBooms(dt);
   renderPreview(dt);
   if (shake > 0.01 && !renderer.xr.isPresenting) camera.position.add(_v.set((Math.random() - 0.5) * shake, (Math.random() - 0.5) * shake, (Math.random() - 0.5) * shake));
-  touchAcc += dt; if (touchAcc > 0.25 && playing && fm) { touchAcc = 0; updateTouchButtons({ guns: fm.T.guns && me.ammo > 0, msl: me.msl, bombs: me.bombs, flares: me.flares, gear: !fm.T.fixedGear && fm.T.kind !== 'heli', flaps: !!fm.T.flapCL }); }
+  touchAcc += dt; if (touchAcc > 0.25 && playing && fm) { touchAcc = 0; updateTouchButtons({ guns: fm.T.guns && me.ammo > 0, msl: me.msl, bombs: me.bombs, flares: me.flares, gear: !fm.T.fixedGear && fm.T.kind !== 'heli', flaps: !!fm.T.flapCL, thr: fm.throttle }); }
   stateAcc += dt; if (stateAcc > 1 / 15) { stateAcc = 0; if (playing) sendState(); }
   particles.update(dt, camera.position);
   // gökyüzü, güneş, gölge kamerası oyuncuyu takip eder
