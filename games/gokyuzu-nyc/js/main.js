@@ -228,6 +228,8 @@ function applyGfx() {
 if (localStorage.getItem('gnyc-gfx')) $('gfx').value = localStorage.getItem('gnyc-gfx'); else if (isTouch) $('gfx').value = 'low';
 $('ctrl').value = localStorage.getItem('gnyc-ctrl') || 'mouse';
 $('ctrl').onchange = () => localStorage.setItem('gnyc-ctrl', $('ctrl').value);
+try { $('touchui').value = localStorage.getItem('gnyc-touchui') || 'auto'; } catch (e) {}
+$('touchui').onchange = () => { try { localStorage.setItem('gnyc-touchui', $('touchui').value); } catch (e) {} location.reload(); };
 applyGfx();
 
 // ---------------- Oyuncu ----------------
@@ -310,13 +312,16 @@ function aimRotate(dx, dy) {
   aim.dir.normalize();
 }
 canvas.addEventListener('contextmenu', (e) => e.preventDefault());
-canvas.addEventListener('mousedown', (e) => {
+aim.free = !('requestPointerLock' in Element.prototype); // kilit yoksa (bazı tabletler) serbest imleç
+document.addEventListener('pointerlockerror', () => { aim.free = true; flash('Fare kilidi yok: imleci hareket ettirerek nişan al'); });
+function onMouseDown(e) {
   if (!playing || !mouseMode()) return;
-  if (!locked()) { canvas.requestPointerLock?.(); return; }
+  if (!locked() && !aim.free) { try { const p = canvas.requestPointerLock(); if (p && p.catch) p.catch(() => { aim.free = true; }); } catch (_) { aim.free = true; } if (aim.free) return onMouseDown(e); return; }
   if (e.button === 0) aim.mouse.l = true; else if (e.button === 2) { aim.mouse.r = true; if (me.msl > 0) fireMissile(); else dropBomb(); } else if (e.button === 1) dropBomb();
-});
+}
+canvas.addEventListener('mousedown', onMouseDown);
 addEventListener('mouseup', (e) => { if (e.button === 0) aim.mouse.l = false; if (e.button === 2) aim.mouse.r = false; });
-document.addEventListener('mousemove', (e) => { if (locked() && playing && mouseMode()) aimRotate(e.movementX, e.movementY); });
+document.addEventListener('mousemove', (e) => { if ((locked() || (aim.free && e.pointerType !== 'touch' && !e.sourceCapabilities?.firesTouchEvents)) && playing && mouseMode()) aimRotate(e.movementX, e.movementY); });
 canvas.addEventListener('pointerdown', (e) => { if (mouseMode() && playing) return; drag = { x: e.clientX, y: e.clientY }; audio.start(); });
 addEventListener('pointerup', () => { drag = null; if (camMode === 1 && !mouseMode()) { look.yaw = 0; look.pitch = 0; } });
 addEventListener('pointermove', (e) => {
@@ -972,7 +977,7 @@ function drawHUD(ctx, W, H, vr) {
     const pn = _v2.copy(fm.pos).addScaledVector(fm.fwd, 2000).project(camera);
     if (pa.z < 1) { const x = (pa.x + 1) / 2 * W, y = (1 - pa.y) / 2 * H; ctx.strokeStyle = 'rgba(255,255,255,.85)'; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(x, y, 11, 0, 7); ctx.stroke(); }
     if (pn.z < 1) { const x = (pn.x + 1) / 2 * W, y = (1 - pn.y) / 2 * H; ctx.strokeStyle = T.guns ? '#ffd36b' : '#86ffa8'; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(x - 9, y); ctx.lineTo(x + 9, y); ctx.moveTo(x, y - 9); ctx.lineTo(x, y + 9); ctx.stroke(); }
-    if (!locked() && !isTouch) { ctx.fillStyle = 'rgba(0,0,0,.55)'; ctx.fillRect(W / 2 - 170, H * 0.68 - 18, 340, 36); ctx.fillStyle = '#fff'; ctx.font = '600 16px Rajdhani, sans-serif'; ctx.textAlign = 'center'; ctx.fillText('Fareyle uçmak için ekrana tıkla', W / 2, H * 0.68); }
+    if (!locked() && !isTouch && !aim.free) { ctx.fillStyle = 'rgba(0,0,0,.55)'; ctx.fillRect(W / 2 - 170, H * 0.68 - 18, 340, 36); ctx.fillStyle = '#fff'; ctx.font = '600 16px Rajdhani, sans-serif'; ctx.textAlign = 'center'; ctx.fillText('Fareyle uçmak için ekrana tıkla', W / 2, H * 0.68); }
     ctx.strokeStyle = green; ctx.fillStyle = green; ctx.lineWidth = 2 * s;
   } else if (T.guns && !vr) { ctx.beginPath(); ctx.arc(cx, cy, 4, 0, 7); ctx.stroke(); }
   if (hitMarker > 0) { ctx.strokeStyle = '#fff'; ctx.lineWidth = 3; ctx.beginPath(); for (const [a, b] of [[-1, -1], [1, -1], [-1, 1], [1, 1]]) { ctx.moveTo(cx + a * 8, cy + b * 8); ctx.lineTo(cx + a * 18, cy + b * 18); } ctx.stroke(); }
@@ -1066,7 +1071,7 @@ addEventListener('resize', () => { camera.aspect = innerWidth / innerHeight; cam
 window.__gnyc = { me, remotes, camera, scene, TYPES, NET, loop, keys, inp, bigBoom, respawn, aim, get world() { return world; }, get playing() { return playing; } };
 
 // ---------------- Dokunmatik ----------------
-setupTouch({ mouseMode, aim: aimRotate, missile: fireMissile, bomb: dropBomb, flare: dropFlares, key: keyAction, menu: toMenu });
+setupTouch({ mouseMode, mouseDown: onMouseDown, aim: aimRotate, missile: fireMissile, bomb: dropBomb, flare: dropFlares, key: keyAction, menu: toMenu });
 { const d = document.createElement('div'); d.style.cssText = 'margin-top:14px;display:flex;gap:10px;justify-content:center';
   d.innerHTML = '<button id="respawnBtn" style="pointer-events:auto">YENİDEN DOĞ</button><button id="menuBtn" class="sec" style="pointer-events:auto">MENÜ</button>';
   $('crash').appendChild(d); $('respawnBtn').onclick = () => doRespawn(); $('menuBtn').onclick = () => toMenu(); }

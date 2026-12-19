@@ -1,5 +1,9 @@
 // Gökyüzü NYC – telefon ve tablet için dokunmatik kontroller
-export const isTouch = (() => { try { return matchMedia('(pointer: coarse)').matches || navigator.maxTouchPoints > 0 && !matchMedia('(pointer: fine)').matches; } catch (e) { return 'ontouchstart' in window; } })();
+export const isTouch = (() => {
+  let pref = 'auto'; try { pref = localStorage.getItem('gnyc-touchui') || 'auto'; } catch (e) {}
+  if (pref === 'on') return true; if (pref === 'off') return false;
+  try { return matchMedia('(any-pointer: coarse)').matches || navigator.maxTouchPoints > 1; } catch (e) { return 'ontouchstart' in window; }
+})();
 
 // Sol joystick: yukarı/aşağı gaz, sağ/sol dümen. Sağ alan: fare modunda kaydırarak nişan, manuel modda lövye.
 export const tc = { lx: 0, ly: 0, rx: 0, ry: 0, fire: false, brake: false, active: false };
@@ -65,7 +69,9 @@ export function setupTouch(act) {
   // sağ alan: kaydırarak nişan ya da sanal lövye
   const aimEl = $('tAim'), rs = $('tStickR'), rk = $('tKnobR');
   let aid = null, lx = 0, ly = 0, sx = 0, sy = 0;
+  aimEl.addEventListener('contextmenu', (e) => e.preventDefault());
   aimEl.addEventListener('pointerdown', (e) => {
+    if (e.pointerType === 'mouse') { actions.mouseDown(e); return; } // tablette fare: nişan ve ateş
     if (aid !== null) return; aid = e.pointerId; try { aimEl.setPointerCapture(aid); } catch (_) {} lx = sx = e.clientX; ly = sy = e.clientY; e.preventDefault();
     if (!actions.mouseMode()) { rs.style.display = 'block'; rs.style.left = (sx - 66) + 'px'; rs.style.top = (sy - 66) + 'px'; }
   });
