@@ -312,7 +312,7 @@
 </div>
 <div class="toast" id="toast" role="status"></div>
 
-<script src="games.js?v=20261226a"></script>
+<script src="games.js?v=20261226b"></script>
 <script>
 'use strict';
 const GAMES = window.KSB_GAMES;
@@ -424,7 +424,7 @@ function toast(t) { const el = $('toast'); el.textContent = t; el.classList.add(
 function syncDownloads() {
   document.querySelectorAll('[data-dl]').forEach(b => {
     const g = GAMES.find(x => x.id === b.dataset.dl);
-    b.hidden = !downloads || (!!g?.web && !g.dl);
+    b.hidden = !downloads || (!!g?.web && !g.dl && !g.dosya);
   });
 }
 function download(id) {
@@ -438,8 +438,9 @@ function download(id) {
     toast(mac ? `${g.title} (Mac uygulaması) indiriliyor. Zip'i aç, uygulamaya sağ tıklayıp Aç'ı seç.`
               : `${g.title} (Windows uygulaması) indiriliyor. İnince çift tıklayıp aç.`); return;
   }
-  if (g.web) { toast(`${g.title} yalnızca tarayıcıda oynanır. Şimdi oyna'ya bas.`); return; }
-  const a = document.createElement('a'); a.href = `games/${id}.html`; a.download = `${g.title}.html`;
+  if (g.web && !g.dosya) { toast(`${g.title} yalnızca tarayıcıda oynanır. Şimdi oyna'ya bas.`); return; }
+  // dosya: oyun ayrı depodaysa tek dosyalık sayfasının adresi
+  const a = document.createElement('a'); a.href = g.dosya || `games/${id}.html`; a.download = `${g.title}.html`;
   document.body.append(a); a.click(); a.remove();
   toast(`${g.title} indiriliyor. Dosyayı çift tıklayıp aç.`);
 }
