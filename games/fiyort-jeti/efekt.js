@@ -1,0 +1,36 @@
+// Parçacık, iz ve alev. Saydam her şey havadan SONRA çizilir; derinliği kendisi okur (yumuşak kenar).
+import * as THREE from 'three';
+import { U, ORTAK } from './dunya.js';
+const V3 = THREE.Vector3;
+export const FX = { tDerin: { value: null }, uBoy: { value: new THREE.Vector2() }, uYF: { value: new THREE.Vector2(1, 20000) } };
+const DER = `uniform sampler2D tDerin;uniform vec2 uBoy,uYF;float derin(){float d=texture(tDerin,gl_FragCoord.xy/uBoy).r;return uYF.x*uYF.y/(uYF.y-d*(uYF.y-uYF.x));}float kendi(){return uYF.x*uYF.y/(uYF.y-gl_FragCoord.z*(uYF.y-uYF.x));}`;
+const mat = (v, f, u = {}, o = {}) => new THREE.ShaderMaterial({ glslVersion: THREE.GLSL3, vertexShader: v, fragmentShader: f, uniforms: { ...U, ...FX, ...u }, transparent: true, depthWrite: false, depthTest: false, side: THREE.DoubleSide, blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneMinusSrcAlphaFactor, blendEquation: THREE.AddEquation, ...o });
+export class Parcacik {
+  constructor(n) {
+    this.n = n; this.i = 0; this.p = Array.from({ length: n }, () => ({ t: 1, o: 0 })); const g = new THREE.InstancedBufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute([-1, -1, 0, 1, -1, 0, 1, 1, 0, -1, 1, 0], 3)); g.setIndex([0, 1, 2, 0, 2, 3]);
+    this.a = new THREE.InstancedBufferAttribute(new Float32Array(n * 4), 4); this.c = new THREE.InstancedBufferAttribute(new Float32Array(n * 4), 4); this.d = new THREE.InstancedBufferAttribute(new Float32Array(n * 2), 2); for (const [k, v] of [['A', this.a], ['K', this.c], ['D', this.d]]) { v.setUsage(THREE.DynamicDrawUsage); g.setAttribute(k, v); }
+    this.mesh = new THREE.Mesh(g, mat(ORTAK + `in vec4 A,K;in vec2 D;out vec2 q;out vec4 k;out vec2 e;out vec3 wp;void main(){float c=cos(D.x),s=sin(D.x);vec2 r=mat2(c,s,-s,c)*position.xy;vec3 X=vec3(viewMatrix[0][0],viewMatrix[1][0],viewMatrix[2][0]),Y=vec3(viewMatrix[0][1],viewMatrix[1][1],viewMatrix[2][1]);wp=A.xyz+(X*r.x+Y*r.y)*A.w;q=position.xy;k=K;e=D;gl_Position=projectionMatrix*viewMatrix*vec4(wp,1.);}`,
+      ORTAK + DER + `in vec2 q;in vec4 k;in vec2 e;in vec3 wp;out vec4 o;void main(){float r=dot(q,q);if(r>1.)discard;float z=kendi(),yu=clamp((derin()-z)/2.,0.,1.);float d=distance(wp,uCam);float T=mix(1.,exp(-d*.00022),uAtmo);
+      if(e.y>.5){float g=pow(1.-r,2.5)+3.*pow(1.-r,14.);o=vec4(k.rgb*k.a*g*yu*T,0.);return;}
+      float n=texture(tRock,q*.16+e.x*.37).r*.7+texture(tRock,q*.42-e.x*.21).a*.5;float a=smoothstep(1.,.15,r+(.62-n)*1.1)*k.a*yu*smoothstep(2.,12.,d);vec3 L=uAmbUp+uSunCol*(.16+.35*pow(max(dot(normalize(wp-uCam),uSun),0.),4.))*gunes(wp);o=vec4(k.rgb*L*a*T,a);}`)); this.mesh.frustumCulled = false; g.instanceCount = n;
+  }
+  at(pos, vel, omur, b0, b1, r, g, b, a, tur = 0, sur = 1.2, yer = 0) { const q = this.p[this.i]; this.i = (this.i + 1) % this.n; q.x = pos.x; q.y = pos.y; q.z = pos.z; q.vx = vel.x; q.vy = vel.y; q.vz = vel.z; q.t = 0; q.o = omur; q.b0 = b0; q.b1 = b1; q.r = r; q.g = g; q.b = b; q.a = a; q.tur = tur; q.sur = sur; q.yer = yer; q.rot = Math.random() * 6.28; }
+  guncelle(dt) { const A = this.a.array, K = this.c.array, D = this.d.array; for (let i = 0; i < this.n; i++) { const q = this.p[i], o = i * 4; if (q.t >= q.o) { A[o + 3] = 0; K[o + 3] = 0; continue; } q.t += dt; const u = Math.min(1, q.t / q.o), s = Math.exp(-q.sur * dt); q.vx *= s; q.vy = q.vy * s - q.yer * dt; q.vz *= s; q.x += q.vx * dt; q.y += q.vy * dt; q.z += q.vz * dt; A[o] = q.x; A[o + 1] = q.y; A[o + 2] = q.z; A[o + 3] = q.b0 + (q.b1 - q.b0) * Math.sqrt(u); K[o] = q.r; K[o + 1] = q.g; K[o + 2] = q.b; K[o + 3] = q.a * (q.tur ? (1 - u) : Math.min(1, u * 12) * (1 - u) ** 1.4); D[i * 2] = q.rot + q.t * .15; D[i * 2 + 1] = q.tur; } this.a.needsUpdate = this.c.needsUpdate = this.d.needsUpdate = true; }
+  kaydir(dz) { for (const q of this.p) q.z += dz; }
+}
+// kameraya dönük çizgiler: mermi izi, kanat ucu buharı, füze ışığı
+export class Cizgi {
+  constructor(n) { this.n = n; this.k = 0; const g = new THREE.BufferGeometry(); this.P = new THREE.BufferAttribute(new Float32Array(n * 12), 3); this.K = new THREE.BufferAttribute(new Float32Array(n * 16), 4); this.Q = new THREE.BufferAttribute(new Float32Array(n * 4), 1); const ix = []; for (let i = 0; i < n; i++) { ix.push(i * 4, i * 4 + 1, i * 4 + 2, i * 4 + 2, i * 4 + 1, i * 4 + 3); this.Q.array.set([-1, 1, -1, 1], i * 4); } for (const [k, v] of [['position', this.P], ['K', this.K]]) { v.setUsage(THREE.DynamicDrawUsage); g.setAttribute(k, v); } g.setAttribute('Q', this.Q); g.setIndex(ix);
+    this.mesh = new THREE.Mesh(g, mat('in vec4 K;in float Q;out vec4 k;out float q;void main(){k=K;q=Q;gl_Position=projectionMatrix*viewMatrix*vec4(position,1.);}', 'precision highp float;' + DER + 'in vec4 k;in float q;out vec4 o;void main(){float a=(1.-q*q)*clamp((derin()-kendi())/.6,0.,1.);o=vec4(k.rgb*a,k.a*a);}')); this.mesh.frustumCulled = false; this.a = new V3(); this.b = new V3(); }
+  basla() { this.k = 0; }
+  ekle(A, B, w0, w1, r, g, b, a0, a1, ort = 0) { if (this.k >= this.n) return; const e = this.a.subVectors(B, A), s = this.b.subVectors(A, U.uCam.value).cross(e); const l = s.length(); if (l < 1e-6) return; s.multiplyScalar(1 / l); const i = this.k++, p = this.P.array, c = this.K.array; const f = (o, V, w, k) => { p[o * 3] = V.x + s.x * w; p[o * 3 + 1] = V.y + s.y * w; p[o * 3 + 2] = V.z + s.z * w; c.set([r * k, g * k, b * k, ort * k], o * 4); }; f(i * 4, A, -w0, a0); f(i * 4 + 1, A, w0, a0); f(i * 4 + 2, B, -w1, a1); f(i * 4 + 3, B, w1, a1); }
+  bitir() { this.mesh.geometry.setDrawRange(0, this.k * 6); this.P.needsUpdate = this.K.needsUpdate = true; }
+}
+// art yakıcı alevi: şok elmasları olan içi parlak koni
+const aG = new THREE.CylinderGeometry(1, 1, 1, 20, 14, true).translate(0, .5, 0).rotateX(Math.PI / 2);
+const aM = mat('out vec3 p;out vec3 n,v;uniform float uG;void main(){float t=position.z;float r=mix(.50,.06,pow(t,.75))*(1.+.10*sin(t*26.)*(1.-t));vec3 q=vec3(position.xy*r,t*uG*6.4);p=vec3(position.xy,t);vec4 m=modelViewMatrix*vec4(q,1.);n=normalMatrix*vec3(position.xy,0.);v=-m.xyz;gl_Position=projectionMatrix*m;}',
+  ORTAK + DER + 'uniform float uG;in vec3 p;in vec3 n,v;out vec4 o;void main(){float t=p.z,f=pow(abs(dot(normalize(n),normalize(v))),1.6);float s=.55+.45*cos(t*30.-1.);s=pow(s,3.)*exp(-t*3.);float g=.86+.14*sin(uTime*90.+t*22.);vec3 c=mix(vec3(.55,.42,1.5),vec3(3.2,1.25,.38),exp(-t*2.2))*exp(-t*3.1)*2.6+vec3(4.5,2.6,1.1)*s*1.4;o=vec4(c*f*g*uG*mix(.35,1.,uAtmo)*clamp((derin()-kendi())/.5,0.,1.),0.);}', { uG: { value: 1 } });
+export class Alev {
+  constructor(jet) { this.jet = jet; this.m = jet.userData.M.map(([x, y, r, z]) => { const q = new THREE.Mesh(aG, aM.clone()); Object.assign(q.material.uniforms, U, FX); q.material.uniforms.uG = { value: 1 }; q.userData = { x, y, z: z + r * .9, s: r / .64 }; q.frustumCulled = false; q.matrixAutoUpdate = false; return q; }); this.t = new THREE.Matrix4(); this.o = new THREE.Matrix4(); }
+  guncelle(guc, gor) { this.jet.updateMatrixWorld(); for (const q of this.m) { const u = q.userData; q.visible = gor && guc > .05; q.material.uniforms.uG.value = guc; q.matrix.multiplyMatrices(this.jet.matrixWorld, this.t.makeTranslation(u.x, u.y, u.z)).multiply(this.o.makeScale(u.s, u.s, u.s)); q.matrixWorldNeedsUpdate = true; } }
+}

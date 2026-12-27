@@ -1,0 +1,114 @@
+<!doctype html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<title>Fiyort Jeti – gerçekçi 3D jet oyunu | KSB Games</title>
+<meta name="description" content="Fiyort Jeti: gün batımında dağların arasında alçak uç, köprülerin altından geç, düşman jetlerini düşür. Grafikleri oynarken oyuncaktan filme çevir. Tarayıcıda ücretsiz.">
+<link rel="canonical" href="https://keremsarpb-web.github.io/games/fiyort-jeti.html">
+<meta property="og:site_name" content="KSB Games">
+<meta property="og:title" content="Fiyort Jeti – gerçekçi 3D jet oyunu | KSB Games">
+<meta property="og:description" content="Gün batımında fiyortta alçak uçuş, köprü altı geçişler ve it dalaşı. Grafikleri oynarken oyuncaktan filme çevir.">
+<meta property="og:url" content="https://keremsarpb-web.github.io/games/fiyort-jeti.html">
+<meta property="og:image" content="https://keremsarpb-web.github.io/thumbs/fiyort-jeti.jpg">
+<link rel="icon" href="../favicon.svg" type="image/svg+xml">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700&family=Barlow:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{--ink:#fbf6ee;--soft:#d9d2c8;--or:#ff7a33;--koyu:rgba(16,18,26,.72);--al:env(safe-area-inset-left);--ar:env(safe-area-inset-right);--ab:env(safe-area-inset-bottom);--at:env(safe-area-inset-top)}
+*{box-sizing:border-box;margin:0}[hidden]{display:none!important}
+html,body{height:100%;overflow:hidden;background:#15141a;color:var(--ink);font:500 16px/1.45 Barlow,system-ui,sans-serif;user-select:none;-webkit-user-select:none;touch-action:none;overscroll-behavior:none}
+#oyun{position:fixed;inset:0;width:100%;height:100%;display:block}
+button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}button:focus-visible{outline:3px solid var(--or);outline-offset:3px}
+.kon{font-family:"Barlow Condensed",Arial Narrow,sans-serif}
+#hud{position:fixed;inset:0;pointer-events:none;text-shadow:0 1px 8px rgba(0,0,0,.5)}
+#gost{position:absolute;left:calc(28px + var(--al));bottom:calc(24px + var(--ab))}
+#gost small{font:600 14px "Barlow Condensed","Arial Narrow",Arial,sans-serif;color:var(--soft)}
+#cubuk{display:inline-flex;gap:4px;margin-left:10px;vertical-align:middle;pointer-events:auto}
+#cubuk i{width:24px;height:22px;cursor:pointer;display:block;position:relative}#cubuk i::after{content:"";position:absolute;inset:7px 0;background:rgba(255,255,255,.32);border-radius:2px;transition:background .3s}#cubuk i.on::after{background:var(--or)}
+#sayi{display:flex;gap:22px;font:700 50px/1 "Barlow Condensed","Arial Narrow",Arial,sans-serif;font-variant-numeric:tabular-nums;margin-top:4px}#sayi span{font-size:19px;font-weight:600;color:var(--soft);margin-left:6px}#sayi div{min-width:118px}
+#ust{position:absolute;left:calc(28px + var(--al));top:calc(22px + var(--at));font:600 18px "Barlow Condensed","Arial Narrow",Arial,sans-serif}
+#puan{font:700 44px/1 "Barlow Condensed","Arial Narrow",Arial,sans-serif;font-variant-numeric:tabular-nums}#seri{color:var(--or);font:700 28px "Barlow Condensed","Arial Narrow",Arial,sans-serif;margin-left:10px}
+.bar{width:190px;height:7px;background:rgba(0,0,0,.4);border-radius:4px;overflow:hidden;margin-top:9px}.bar b{display:block;height:100%;background:var(--ink);transform-origin:left;transition:transform .2s}.bar b.az{background:#ff4030}
+#akis{position:absolute;left:calc(28px + var(--al));top:calc(142px + var(--at));font:600 21px/1.3 "Barlow Condensed","Arial Narrow",Arial,sans-serif}#akis div{animation:ak 2.3s forwards}@keyframes ak{0%{opacity:0;transform:translateX(-14px)}10%,70%{opacity:1;transform:none}100%{opacity:0}}
+#silah{position:absolute;right:calc(28px + var(--ar));bottom:calc(24px + var(--ab));display:flex;gap:26px;font:600 16px "Barlow Condensed","Arial Narrow",Arial,sans-serif;color:var(--soft);text-align:right}#silah b{display:block;font:700 40px/1 "Barlow Condensed","Arial Narrow",Arial,sans-serif;color:var(--ink)}
+#sag{position:absolute;right:calc(20px + var(--ar));top:calc(18px + var(--at));display:flex;gap:8px;pointer-events:auto}#sag button{background:var(--koyu);padding:9px 15px;border-radius:6px;font:600 16px "Barlow Condensed","Arial Narrow",Arial,sans-serif}#sag button:hover{background:rgba(40,42,54,.85)}
+#nisan{position:absolute;left:0;top:0}#nisan::before{content:"";position:absolute;width:34px;height:34px;left:-17px;top:-17px;border:2px solid rgba(255,255,255,.85);border-radius:50%}#nisan::after{content:"";position:absolute;width:4px;height:4px;left:-2px;top:-2px;background:#fff;border-radius:50%}
+.im{position:absolute;left:0;top:0}.im::before{content:"";position:absolute;width:38px;height:38px;left:-19px;top:-19px;border:2px solid rgba(255,214,190,.75);transform:rotate(45deg);transition:.25s}.im b{position:absolute;left:28px;top:-11px;white-space:nowrap;font:600 15px "Barlow Condensed","Arial Narrow",Arial,sans-serif}.im s{position:absolute;left:28px;top:10px;height:3px;background:#ff5a3c}
+.im.kilitle::before{border-color:#ffd24a;width:48px;height:48px;left:-24px;top:-24px}.im.kilit::before{border-color:#ff3b24;border-width:3px;transform:rotate(0)}.im.dis::before{width:15px;height:15px;left:-8px;top:-8px;background:#ff5a3c;border:0}.im.dis b{left:14px}.im.dis s{display:none}
+#uyari{position:absolute;left:50%;top:22%;transform:translateX(-50%);background:#d92a14;padding:7px 20px;border-radius:5px;font:700 25px "Barlow Condensed","Arial Narrow",Arial,sans-serif;text-shadow:none;opacity:0;white-space:nowrap}#uyari.on{animation:yan .34s infinite alternate}@keyframes yan{from{opacity:1}to{opacity:.45}}
+#duyuru{position:absolute;left:0;right:0;top:27%;text-align:center;opacity:0;transform:translateY(12px);transition:.35s}#duyuru.on{opacity:1;transform:none}#duyBas{font:700 62px/1 "Barlow Condensed","Arial Narrow",Arial,sans-serif}#duyAlt{font-size:19px;margin-top:6px}
+#kart{position:absolute;left:calc(28px + var(--al));top:20%;max-width:min(560px,80vw);opacity:0;transform:translateX(-22px);transition:.4s}#kart.on{opacity:1;transform:none}#kNo{display:inline-block;background:var(--or);color:#1a1008;text-shadow:none;font:700 21px "Barlow Condensed","Arial Narrow",Arial,sans-serif;padding:1px 11px;border-radius:4px}#kAd{font:700 clamp(38px,6vw,66px)/1.02 "Barlow Condensed","Arial Narrow",Arial,sans-serif;margin:8px 0}#kAc{font-size:20px;line-height:1.35;max-width:30em}
+body[data-mod=menu] #ust,body[data-mod=menu] #silah,body[data-mod=menu] #akis,body[data-mod=izle] #ust,body[data-mod=izle] #silah,body[data-mod=menu] #gost,body[data-mod=menu] #sag,body[data-mod=izle] #bKam,body[data-mod=izle] .dokun,body[data-mod=menu] .dokun,body[data-mod=menu] #duyuru,body.sade #hud,body.sade .dokun{display:none}
+.kap{position:fixed;inset:0;display:flex;flex-direction:column;justify-content:safe center;padding:28px calc(6vw + var(--ar)) 28px calc(6vw + var(--al));overflow:auto;touch-action:pan-y}
+#menu{background:linear-gradient(90deg,rgba(14,14,22,.80),rgba(14,14,22,.42) 45%,transparent 72%)}
+h1{font:700 clamp(60px,9vw,124px)/.9 "Barlow Condensed","Arial Narrow",Arial,sans-serif;margin-bottom:16px}h2{font:700 clamp(44px,8vw,86px)/.95 "Barlow Condensed","Arial Narrow",Arial,sans-serif}
+#menu p{max-width:27em;font-size:19px;color:var(--soft)}
+.dug{display:flex;flex-wrap:wrap;gap:12px;margin:18px 0 20px}.dug button{padding:13px 26px;border-radius:7px;background:rgba(255,255,255,.14);font:600 23px "Barlow Condensed","Arial Narrow",Arial,sans-serif;transition:background .15s}.dug button:hover{background:rgba(255,255,255,.26)}.dug .ana{background:var(--or);color:#1c0f06}.dug .ana:hover{background:#ff9253}
+.tus{display:grid;grid-template-columns:repeat(2,max-content);gap:5px 34px;font-size:16px;color:var(--soft)}.tus b{color:var(--ink);font-weight:600;margin-right:8px}
+.sira{display:flex;align-items:center;gap:12px;flex-wrap:wrap}.ok{width:46px;height:46px;border-radius:7px;background:rgba(255,255,255,.14);font:600 34px/1 "Barlow Condensed","Arial Narrow",Arial,sans-serif}.ok:hover{background:rgba(255,255,255,.28)}#uKart{width:250px}#uAd{font-weight:700;font-size:31px;line-height:1.05}#uTur{color:var(--soft);font-size:16px}
+#boyaSec{display:flex;gap:8px}#boyaSec button{width:32px;height:32px;border-radius:50%;border:2px solid rgba(255,255,255,.35)}#boyaSec button[aria-pressed=true]{border-color:#fff;box-shadow:0 0 0 3px var(--or)}
+#ozel{display:grid;grid-template-columns:max-content 120px max-content 120px;gap:6px 14px;align-items:center;margin:14px 0 20px;font-size:16px;color:var(--soft)}#ozel i{height:6px;background:rgba(255,255,255,.18);border-radius:3px;overflow:hidden}#ozel b{display:block;height:100%;background:var(--ink);transform-origin:left;transition:transform .3s}
+.sec{display:flex;gap:8px;flex-wrap:wrap}.sec button{padding:9px 17px;border-radius:7px;background:rgba(255,255,255,.12);font:600 19px "Barlow Condensed","Arial Narrow",Arial,sans-serif}.sec button:hover{background:rgba(255,255,255,.24)}.sec button[aria-pressed=true]{background:var(--ink);color:#17151a}#harAlt{margin-top:8px;font-size:17px!important}
+.gir{display:flex;flex-direction:column;gap:5px;margin-top:18px;font-size:16px;color:var(--soft)}.gir input{font:600 23px "Barlow Condensed","Arial Narrow",Arial,sans-serif;color:var(--ink);background:rgba(255,255,255,.12);border:2px solid rgba(255,255,255,.3);border-radius:7px;padding:9px 13px;width:230px;user-select:text;-webkit-user-select:text}.gir input:focus{outline:0;border-color:var(--or)}#agMesaj{min-height:1.5em;color:#ffb48a!important}
+#odaYaz{position:absolute;left:50%;top:calc(18px + var(--at));transform:translateX(-50%);background:var(--koyu);padding:7px 14px;border-radius:7px;font:600 17px "Barlow Condensed","Arial Narrow",Arial,sans-serif;pointer-events:auto;white-space:nowrap;text-shadow:none}#odaYaz b{font-size:25px;margin:0 10px;color:var(--or)}#odaYaz button{background:rgba(255,255,255,.16);border-radius:5px;padding:3px 10px}
+#skor{position:absolute;right:calc(20px + var(--ar));top:calc(74px + var(--at));min-width:170px;font:600 18px "Barlow Condensed","Arial Narrow",Arial,sans-serif}#skor div{display:flex;justify-content:space-between;gap:20px}#skor b{color:var(--or)}
+.tus{margin-top:14px}.kal{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin-top:20px;font-size:16px;color:var(--soft)}.kal button{padding:5px 13px;border-radius:5px;background:rgba(255,255,255,.1)}.kal button.sec{background:var(--ink);color:#17151a}
+#rekor{margin-top:12px;color:var(--ink)!important}
+#son,#durdur{background:rgba(14,13,20,.66);align-items:center;text-align:center}#sonPuan{font:700 88px/1 "Barlow Condensed","Arial Narrow",Arial,sans-serif;color:var(--or);margin-top:10px}#son .dug,#durdur .dug{justify-content:center}
+#yukle{background:#15141a;align-items:flex-start;justify-content:flex-end;z-index:5}#yukle .cz{width:min(420px,80vw);height:5px;background:#34313b;border-radius:3px;overflow:hidden;margin-top:14px}#yukC{height:100%;background:var(--or);transform-origin:left;transform:scaleX(.04);transition:transform .3s}
+#olcum{position:fixed;right:20px;top:76px;background:rgba(0,0,0,.72);padding:12px 16px;border-radius:6px;font:13px/1.5 ui-monospace,Consolas,monospace;white-space:pre;pointer-events:none}
+.dokun{display:none}
+@media(pointer:coarse){.dokun{display:block}#silah{display:none}.tus{display:none}#gost{bottom:auto;top:calc(16px + var(--at));left:50%;transform:translateX(-50%)}#sayi{font-size:32px;justify-content:center}#sayi div{min-width:86px}#sayi span{font-size:14px}#puan{font-size:32px}.bar{width:130px}
+#solAlan{position:fixed;left:0;top:28%;bottom:0;width:48%}#cubukD{position:fixed;width:124px;height:124px;margin:-62px;border:2px solid rgba(255,255,255,.4);border-radius:50%;opacity:0;pointer-events:none}#cubukD.on{opacity:1}#topuz{position:absolute;inset:36px;border-radius:50%;background:rgba(255,255,255,.5)}
+.db{position:fixed;border-radius:50%;background:rgba(20,20,30,.5);border:2px solid rgba(255,255,255,.5);font:700 17px "Barlow Condensed","Arial Narrow",Arial,sans-serif;touch-action:none}.db.bas{background:var(--or)}#dAtes{width:96px;height:96px;right:calc(24px + var(--ar));bottom:calc(26px + var(--ab))}#dFuze{width:72px;height:72px;right:calc(132px + var(--ar));bottom:calc(20px + var(--ab))}#dFisek{width:72px;height:72px;right:calc(118px + var(--ar));bottom:calc(104px + var(--ab))}#dHiz{width:72px;height:72px;right:calc(26px + var(--ar));bottom:calc(136px + var(--ab))}}
+@media(pointer:coarse) and (orientation:portrait){#gost{top:calc(112px + var(--at));left:calc(20px + var(--al));transform:none}#sayi{justify-content:flex-start}#akis{top:calc(220px + var(--at))}#kart{top:30%}}
+@media(max-height:560px){h1{font-size:60px;margin-bottom:8px}#menu p{font-size:16px}.dug{margin:12px 0}.dug button{padding:9px 18px;font-size:19px}.kal{margin-top:8px}#duyBas{font-size:42px}#ozel{margin:8px 0 12px;font-size:15px}#rekor{display:none}}
+@media(max-width:640px){.tus{grid-template-columns:max-content}#menu{background:rgba(14,14,22,.55)}#menu .sira{flex-wrap:wrap}#uKart{flex:1;min-width:0!important;width:auto!important}#ana .sira:has(#boyaSec){display:grid;grid-template-columns:auto 1fr auto}#boyaSec{grid-column:1/-1;padding-top:6px}#ozel{grid-template-columns:max-content minmax(0,1fr) max-content minmax(0,1fr);gap:6px 10px;font-size:15px}#silah{gap:16px}#silah b{font-size:30px}#sayi{font-size:38px}#sayi div{min-width:90px}}
+@media(prefers-reduced-motion:reduce){#uyari.on{animation:none;opacity:1}#kart,#duyuru{transition:none}}
+</style>
+<script type="importmap">{"imports":{"three":"./fiyort-jeti/lib/three.module.js"}}</script>
+</head>
+<body data-mod="menu">
+<canvas id="oyun" aria-label="Fiyort Jeti oyun alanı"></canvas>
+<div id="hud">
+  <div id="ust"><span id="puan">0</span><span id="seri"></span><div id="dalga"></div><div class="bar" title="Can"><b id="can"></b></div></div>
+  <div id="akis"></div>
+  <div id="odaYaz" hidden>Oda kodu <b id="odaKod"></b><button id="odaKopya">Kopyala</button></div>
+  <div id="skor" hidden></div>
+  <div id="nisan" hidden></div>
+  <div id="uyari">FÜZE GELİYOR – FİŞEK AT</div>
+  <div id="duyuru" role="status"><div id="duyBas"></div><div id="duyAlt"></div></div>
+  <div id="kart" role="status"><span id="kNo"></span><div id="kAd"></div><div id="kAc"></div></div>
+  <div id="gost"><small>GRAFİK</small><span id="cubuk" role="slider" aria-label="Grafik kademesi" aria-valuemin="0" aria-valuemax="6"><i></i><i></i><i></i><i></i><i></i><i></i></span><div id="sayi"><div><b id="kts">0</b><span>KTS</span></div><div><b id="ft">0</b><span>FT</span></div></div></div>
+  <div id="silah"><div><b id="fuzeS">4</b>FÜZE</div><div><b id="fisekS">6</b>FİŞEK</div></div>
+  <div id="sag"><button id="bKam">Kamera</button><button id="bDur">Dur</button></div>
+</div>
+<div class="dokun"><div id="solAlan"></div><div id="cubukD"><div id="topuz"></div></div><button class="db" id="dAtes">ATEŞ</button><button class="db" id="dFuze">FÜZE</button><button class="db" id="dFisek">FİŞEK</button><button class="db" id="dHiz">HIZ</button></div>
+<section class="kap" id="menu" hidden>
+  <h1>Fiyort Jeti</h1>
+  <div id="ana">
+    <div class="dug"><button class="ana" id="bGorev">Göreve başla</button><button id="bOnline">Online oyna</button><button id="bSerbest">Serbest uçuş</button><button id="bIzle">6 adımı izle</button></div>
+    <div class="sira"><button class="ok" id="uOnce" aria-label="Önceki uçak">‹</button><div id="uKart"><div id="uAd" class="kon"></div><div id="uTur"></div></div><button class="ok" id="uSonra" aria-label="Sonraki uçak">›</button><div id="boyaSec"></div></div>
+    <div id="ozel"><span>Hız</span><i><b id="sHiz"></b></i><span>Çeviklik</span><i><b id="sCev"></b></i><span>Dayanıklılık</span><i><b id="sCan"></b></i><span>Füze</span><i><b id="sFuz"></b></i></div>
+    <div id="harSec" class="sec"></div><p id="harAlt"></p>
+    <div class="kal">Görüntü <button data-k="oto">Otomatik</button><button data-k="dusuk">Hızlı</button><button data-k="yuksek">En iyi</button><button id="bSes">Ses açık</button><button id="bTus">Tuşlar</button></div>
+    <div class="tus" id="tuslar" hidden><span><b>Fare / oklar</b>yön ver</span><span><b>W S</b>gaz, <b style="margin-left:6px">Shift</b>art yakıcı</span><span><b>Sol tık / Boşluk</b>top</span><span><b>Sağ tık / F</b>füze</span><span><b>X</b>ısı fişeği</span><span><b>0–6</b>grafik kademesi</span><span><b>C</b>kamera</span><span><b>Esc</b>dur, <b style="margin-left:6px">P</b>kare süreleri</span></div>
+    <p id="rekor"></p>
+  </div>
+  <div id="onl" hidden>
+    <p>Arkadaşlarınla aynı gökyüzünde it dalaşı, en çok 8 pilot. Odayı kuran haritayı belirler.</p>
+    <label class="gir">Pilot adın<input id="adGir" maxlength="14" autocomplete="off" placeholder="Pilot"></label>
+    <div class="dug"><button class="ana" id="bKur">Oda kur</button></div>
+    <label class="gir">Oda kodu<input id="kodGir" maxlength="4" autocomplete="off" autocapitalize="characters" placeholder="ABCD" style="text-transform:uppercase;width:130px"></label>
+    <div class="dug"><button id="bKatil">Odaya katıl</button><button id="bGeri">Geri</button></div>
+    <p id="agMesaj" role="status"></p>
+  </div>
+</section>
+<section class="kap" id="durdur" hidden><h2>Mola</h2><div class="dug"><button class="ana" id="devam">Devam et</button><button id="dBasa">Baştan başla</button><button id="dMenu">Ana menü</button></div></section>
+<section class="kap" id="son" hidden><h2 id="sonBas"></h2><div id="sonPuan"></div><div id="sonAlt"></div><div class="dug"><button class="ana" id="tekrar">Tekrar uç</button><button id="anaMenu">Ana menü</button></div></section>
+<section class="kap" id="yukle"><h1 id="yukAd">Fiyort Jeti</h1><div id="yukS" role="status">Yükleniyor</div><div class="cz"><div id="yukC"></div></div></section>
+<pre id="olcum" hidden></pre>
+<script type="module" src="./fiyort-jeti/oyun.js"></script>
+</body>
+</html>

@@ -1,0 +1,25 @@
+// Oyunu tek dosyalık indirilebilir HTML yapar: node paketle.mjs → indir.html
+// Kod veya arazi değişince yeniden çalıştır.
+import { readFileSync as oku, writeFileSync as yaz } from 'node:fs';
+const D = new URL('./', import.meta.url), o = (a, k = 'utf8') => oku(new URL(a, D), k);
+const guvenli = x => JSON.stringify(x).replace(/</g, '\\u003c');
+// Bağımlılık sırası: her modül yalnızca kendinden öncekileri içe aktarabilir.
+const SIRA = ['lib/three.core.js', 'lib/three.module.js', 'haritalar.js', 'ucaklar.js', 'dunya.js', 'efekt.js', 'goruntu.js', 'jet.js', 'ses.js', 'ag.js', 'oyun.js'];
+const mod = SIRA.map(a => [a.split('/').pop(), o(a)]);
+const gorulen = new Set();
+for (const [a, s] of mod) { for (const m of s.matchAll(/^(?:import|export)[^;'"]*?from\s*['"]([^'"]+)['"]/gm)) { const h = m[1] === 'three' ? 'three.module.js' : m[1].replace('./', ''); if (!gorulen.has(h)) throw new Error(`${a}: ${m[1]} sırada önce değil`); } gorulen.add(a); }
+const arazi = Object.fromEntries(['fiyort', 'kanyon', 'adalar', 'kutup'].map(h => [h, o(`arazi-${h}.bin`, 'base64')]));
+const acilis = `
+const MOD=${guvenli(mod)},ARAZI=${guvenli(arazi)},PEER=${guvenli(o('lib/peerjs.min.js'))};
+const bl=(x,t)=>URL.createObjectURL(new Blob([x],{type:t})),ham=b=>{const s=atob(b),u=new Uint8Array(s.length);for(let i=0;i<s.length;i++)u[i]=s.charCodeAt(i);return u};
+window.FJ_ARAZI={};for(const h in ARAZI)FJ_ARAZI[h]=bl(ham(ARAZI[h]),'application/octet-stream');window.FJ_PEER=bl(PEER,'text/javascript');
+const url={};let son;for(const [a,s] of MOD){son=url[a]=bl(s.replace(/(from\\s*)(['"])([^'"]+)\\2/g,(t,f,q,y)=>{const h=url[y==='three'?'three.module.js':y.replace('./','')];return h?f+q+h+q:t}),'text/javascript')}
+import(son).catch(e=>{console.error(e);document.getElementById('yukS').textContent='Oyun açılamadı: '+e.message});
+`;
+const degis = (s, a, b) => { if (!s.includes(a)) throw new Error('bulunamadı: ' + a); return s.replace(a, () => b); };
+let h = o('../fiyort-jeti.html').replace(/\r/g, '');
+h = degis(h, '<script type="importmap">{"imports":{"three":"./fiyort-jeti/lib/three.module.js"}}</script>\n', '<meta name="robots" content="noindex">\n');
+h = degis(h, 'href="../favicon.svg"', 'href="https://keremsarpb-web.github.io/favicon.svg"');
+h = degis(h, '<script type="module" src="./fiyort-jeti/oyun.js"></script>', `<script>${acilis}</script>`);
+yaz(new URL('indir.html', D), h);
+console.log('indir.html', (h.length / 1048576).toFixed(1), 'MB');
