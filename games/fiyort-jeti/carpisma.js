@@ -1,8 +1,9 @@
 // Çarpışma: jetin parçaları gerçek katı cisim gibi savrulur (kütle ataleti, sekme, sürtünme, suya batma).
 import * as THREE from 'three';
-import { yukseklik, clamp } from './dunya.js';
+import { yukseklik, clamp, binaNormal } from './dunya.js';
 const V3 = THREE.Vector3, a = new V3(), b = new V3(), n = new V3(), r = new V3(), vp = new V3(), tg = new V3(), en = new V3(), q = new THREE.Quaternion(), SIF = new V3();
-export function zeminNormal(p, o = new V3()) { if (yukseklik(p.x, p.z) <= 0) return o.set(0, 1, 0); return o.set(yukseklik(p.x - 3, p.z) - yukseklik(p.x + 3, p.z), 6, yukseklik(p.x, p.z - 3) - yukseklik(p.x, p.z + 3)).normalize(); }
+export const temasD = { d: -1 }; // son temasta bina yüzüne derinlik (arazide -1)
+export function zeminNormal(p, o = new V3()) { if ((temasD.d = binaNormal(p, o)) >= 0) return o; if (yukseklik(p.x, p.z) <= 0) return o.set(0, 1, 0); return o.set(yukseklik(p.x - 3, p.z) - yukseklik(p.x + 3, p.z), 6, yukseklik(p.x, p.z - 3) - yukseklik(p.x, p.z + 3)).normalize(); }
 export function dondurW(m, w, dt) { const l = w.length(); if (l > 1e-5) m.quaternion.premultiply(q.setFromAxisAngle(a.copy(w).multiplyScalar(1 / l), l * dt)).normalize(); }
 export class Enkaz {
   constructor(sahne, duman, patlat, azalt) { this.s = sahne; this.d = duman; this.patlat = patlat; this.azalt = azalt; this.l = []; }
@@ -30,7 +31,7 @@ export class Enkaz {
       else { p.v.y -= 11.5 * dt; p.v.multiplyScalar(Math.exp(-dt * (levha ? .42 : .17))); p.w.multiplyScalar(Math.exp(-dt * .22)); if (levha) p.w.addScaledVector(b.randomDirection(), dt * Math.min(9, p.v.length() * .09)); }
       P.addScaledVector(p.v, dt); dondurW(m, p.w, dt);
       const z0 = Math.max(0, yukseklik(P.x, P.z)); if (!p.suda && P.y - p.R < z0 + 7) { let en_ = 0; for (let j = 0; j < 8; j++) { this.kose(p, j, a); const h = P.y + a.y - Math.max(0, yukseklik(P.x + a.x, P.z + a.z)); if (h < en_) { en_ = h; en.copy(a); } }
-        if (en_ < 0) { b.copy(P).add(en); const su = yukseklik(b.x, b.z) <= 0; zeminNormal(b, n); vp.copy(p.v).add(a.crossVectors(p.w, en)); const vn = vp.dot(n), hz = p.v.length(); P.addScaledVector(n, Math.min(-en_ * n.y, 2.5));
+        if (en_ < 0) { b.copy(P).add(en); const su = yukseklik(b.x, b.z) <= 0; zeminNormal(b, n); vp.copy(p.v).add(a.crossVectors(p.w, en)); const vn = vp.dot(n), hz = p.v.length(); P.addScaledVector(n, Math.min(temasD.d >= 0 ? temasD.d : -en_ * n.y, 2.5));
           if (vn < 0) { if (p.vur <= 0 && vn < -7) { p.vur = .16; this.sicrat(b.clone(), su, clamp(-vn / 26, .35, 1.6) * Math.min(1.3, .5 + p.R * .16)); if (vn < -34 && p.yan === 1 && !p.pat && !su) { p.pat = true; this.patlat(b.clone(), .5); } }
             if (su && !(hz > 42 && -p.v.y < hz * .4)) { p.suda = .01; p.v.multiplyScalar(.45); }
             else { const e = su ? .42 : vn < -5 ? .32 : 0, mu = su ? .22 : .42; r.crossVectors(en, n); const J = -(1 + e) * vn / (1 + r.lengthSq() / p.k2); p.v.addScaledVector(n, J); p.w.addScaledVector(r, J / p.k2); tg.copy(vp).addScaledVector(n, -vn); const vt = tg.length(); if (vt > .05) { tg.multiplyScalar(1 / vt); r.crossVectors(en, tg); const F = -Math.min(mu * J, vt / (1 + r.lengthSq() / p.k2)); p.v.addScaledVector(tg, F); p.w.addScaledVector(r, F / p.k2); } if (!su && hz < 6) { p.v.multiplyScalar(Math.exp(-dt * 5)); p.w.multiplyScalar(Math.exp(-dt * 7)); } p.w.clampLength(0, 16); } } } }

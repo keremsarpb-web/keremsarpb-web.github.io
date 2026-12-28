@@ -34,6 +34,9 @@ for (let j = 0; j < NZ; j++) for (let i = 0; i < NX; i++) {
   const side = x > cx(z) ? 1 : 0, kopru = Math.max(0, ...KOPRU.map(b => Math.exp(-(((z - b) / 300) ** 2))));
   const d = Math.abs(x + ((wx - x) * .8 + 150 * noise(x + side * 7000, z, 512, 300 + side)) * (1 - kopru * .85) - cx(z)) - half(z);
   let h;
+  if (K.tur === 'sehir') { // düz kıyı ovası, rıhtım, gerideki alçak tepeler
+    const e = Math.abs(x - cx(z)) - half(z) + 14 * noise(x, z, 384, 21) * (1 - kopru), t = K.tepe * sm(700, 2300, e) * (55 + 85 * (.5 + .5 * noise(x, z, 1536, 22)));
+    h = e < 0 ? -2.5 - 44 * (1 - Math.exp(e / 55)) : 7.5 + 1.1 * noise(x, z, 768, 23) + t; h += sm(2680, 3060, Math.abs(x)) * (150 + 130 * fbm(x, z, 768, 5, 24)); H[j * NX + i] = h; continue; }
   if (K.tur === 'ada') { h = adaH(x, z, wx, wz); H[j * NX + i] = h; continue; }
   if (K.tur === 'kanyon' && d >= 0) { // düz tabakalı kaya: basamak basamak yükselen duvarlar, üstte masa dağları
     const v = 250 * (1 - Math.exp(-d / 55)) + 210 * sm(150, 900, d + 260 * noise(wx, wz, 768, 33)) * sm(-.25, .25, noise(wx, wz, 768, 44)) + 170 * ridge(wx, wz, 768, 5, 52) * sm(40, 500, d) + 12 * fbm(x, z, 96, 4, 91);
