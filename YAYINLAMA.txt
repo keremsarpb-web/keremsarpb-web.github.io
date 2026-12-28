@@ -17,7 +17,7 @@ B) GITHUB PAGES'E YÜKLE
    2. "uploading an existing file" bağlantısına tıkla.
       Şunları tarayıcıya sürükle:
         index.html, favicon.svg, favicon.png, sitemap.xml, robots.txt, .nojekyll,
-        games klasörü, thumbs klasörü
+        guncel.js, sw.js, games klasörü, thumbs klasörü
       (YAYINLAMA.txt yüklenmese de olur.)
       En altta "Commit changes".
    3. "Settings" > "Pages" > Branch: main, / (root) > "Save".

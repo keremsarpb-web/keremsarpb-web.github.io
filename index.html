@@ -452,6 +452,8 @@ $('nGames').textContent = GAMES.length;
 const start = (location.hash || '').slice(1);
 if (GAMES.some(g => g.id === start)) openGame(start);
 syncDownloads();
+window.KSB_BOSTA = () => !frame && !$('q').value; // guncel.js: oyun açık değilken yeni sürüme kendiliğinden geç
 </script>
+<script src="guncel.js"></script>
 </body>
 </html>
