@@ -21,5 +21,6 @@ let h = o('../fiyort-jeti.html').replace(/\r/g, '');
 h = degis(h, '<script type="importmap">{"imports":{"three":"./fiyort-jeti/lib/three.module.js"}}</script>\n', '<meta name="robots" content="noindex">\n');
 h = degis(h, 'href="../favicon.svg"', 'href="https://keremsarpb-web.github.io/favicon.svg"');
 h = degis(h, '<script type="module" src="./fiyort-jeti/oyun.js"></script>', `<script>${acilis}</script>`);
+h = degis(h, '<script src="../guncel.js"></script>\n', '');
 yaz(new URL('indir.html', D), h);
 console.log('indir.html', (h.length / 1048576).toFixed(1), 'MB');

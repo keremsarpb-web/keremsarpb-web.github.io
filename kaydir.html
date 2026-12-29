@@ -364,6 +364,8 @@ setInterval(() => {
 }, 100);
 setAuto(!!store.get('ksb-feed-auto', 0), true);
 activate(0);
+window.KSB_BOSTA = () => !playing; // guncel.js: oynanmıyorsa yeni sürüme kendiliğinden geç
 </script>
+<script src="guncel.js"></script>
 </body>
 </html>

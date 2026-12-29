@@ -313,7 +313,7 @@
 </div>
 <div class="toast" id="toast" role="status"></div>
 
-<script src="games.js?v=20261228d"></script>
+<script src="games.js?v=20261228e"></script>
 <script>
 'use strict';
 const GAMES = window.KSB_GAMES;
@@ -452,6 +452,8 @@ $('nGames').textContent = GAMES.length;
 const start = (location.hash || '').slice(1);
 if (GAMES.some(g => g.id === start)) openGame(start);
 syncDownloads();
+window.KSB_BOSTA = () => !frame && !$('q').value; // guncel.js: oyun açık değilken yeni sürüme kendiliğinden geç
 </script>
+<script src="guncel.js"></script>
 </body>
 </html>
