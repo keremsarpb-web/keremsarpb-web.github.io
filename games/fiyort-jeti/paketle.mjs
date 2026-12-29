@@ -1,6 +1,7 @@
 // Oyunu tek dosyalık indirilebilir HTML yapar: node paketle.mjs → indir.html
 // Kod veya arazi değişince yeniden çalıştır.
 import { readFileSync as oku, writeFileSync as yaz } from 'node:fs';
+import { createHash } from 'node:crypto';
 const D = new URL('./', import.meta.url), o = (a, k = 'utf8') => oku(new URL(a, D), k);
 const guvenli = x => JSON.stringify(x).replace(/</g, '\\u003c');
 // Bağımlılık sırası: her modül yalnızca kendinden öncekileri içe aktarabilir.
@@ -17,10 +18,15 @@ const url={};let son;for(const [a,s] of MOD){son=url[a]=bl(s.replace(/(from\\s*)
 import(son).catch(e=>{console.error(e);document.getElementById('yukS').textContent='Oyun açılamadı: '+e.message});
 `;
 const degis = (s, a, b) => { if (!s.includes(a)) throw new Error('bulunamadı: ' + a); return s.replace(a, () => b); };
-let h = o('../fiyort-jeti.html').replace(/\r/g, '');
-h = degis(h, '<script type="importmap">{"imports":{"three":"./fiyort-jeti/lib/three.module.js"}}</script>\n', '<meta name="robots" content="noindex">\n');
+// Site sayfası: her modülün adresine kodun özetinden sürüm eklenir; tarayıcı yeni sayfayı sakladığı eski kodla karıştıramaz.
+const yol = '../fiyort-jeti.html', ham0 = o(yol), oz = createHash('sha256'); for (const [a, s] of mod) oz.update(a + s.replace(/\r/g, '')); const surum = oz.digest('hex').slice(0, 10);
+const harita = { three: './fiyort-jeti/lib/three.module.js' }; for (const a of SIRA) if (!a.startsWith('lib/')) harita[`./fiyort-jeti/${a}`] = `./fiyort-jeti/${a}?v=${surum}`;
+const im = `<script type="importmap">${JSON.stringify({ imports: harita })}</script>`, giris = `<script type="module" src="./fiyort-jeti/oyun.js?v=${surum}"></script>`, tek = (s, r, b) => { if (!r.test(s)) throw new Error('bulunamadı: ' + r); return s.replace(r, () => b); };
+const sayfa = tek(tek(ham0, /<script type="importmap">.*?<\/script>/, im), /<script type="module" src="\.\/fiyort-jeti\/oyun\.js[^"]*"><\/script>/, giris); if (sayfa !== ham0) yaz(new URL(yol, D), sayfa); console.log('sürüm', surum);
+let h = sayfa.replace(/\r/g, '');
+h = degis(h, im + '\n', '<meta name="robots" content="noindex">\n');
 h = degis(h, 'href="../favicon.svg"', 'href="https://keremsarpb-web.github.io/favicon.svg"');
-h = degis(h, '<script type="module" src="./fiyort-jeti/oyun.js"></script>', `<script>${acilis}</script>`);
+h = degis(h, giris, `<script>${acilis}</script>`);
 h = degis(h, '<script src="../guncel.js"></script>\n', '');
 yaz(new URL('indir.html', D), h);
 console.log('indir.html', (h.length / 1048576).toFixed(1), 'MB');
