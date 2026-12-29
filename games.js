@@ -1,6 +1,11 @@
 // KSB Games oyun listesi: ana sayfa (index.html) ve kaydırmalı akış (kaydir.html) bu listeyi okur.
 // genre: aksiyon | korku | rahat | bulmaca · fit: 'land' = yatay ekran için yapılmış (masaüstünde geniş çerçeve)
 window.KSB_GAMES = [
+  { id: 'jonnybir', title: 'Jonnybir: Yüzüncü Şafak', genre: 'korku', label: 'Zombi · Hayatta kalma · Gerçekçi 3D', plat: ['PC', 'Tarayıcı'], fit: 'land',
+    pitch: 'Salgından sonra sisli bir kasabada tek başınasın. Terk edilmiş evleri ara, silah, mermi ve bandaj bul, geceleri gelen zombi sürülerine karşı diren. Koşan, sürünen, dev ve zırhlı zombiler gün geçtikçe çoğalıyor. 100. günün şafağında helikopter gelecek: o güne kadar hayatta kal ve kaç.',
+    keys: [['WASD', 'yürü'], ['Shift', 'koş'], ['Sol / Sağ tık', 'ateş · nişan'], ['E', 'eşya ara'], ['1–5', 'silah'], ['R', 'doldur'], ['H', 'bandaj'], ['F', 'fener'], ['Boşluk', 'ara sahneyi geç (basılı tut)']],
+    note: 'Korku ve kan içerir. Fare ve klavye gerekir. Bir gün 5 dakika sürer, oyun her şafakta kaydedilir. Yavaş çalışırsa menüden görüntüyü Hızlı yap.',
+    web: true },
   { id: 'radar', title: 'Arduino Radar', genre: 'rahat', label: 'Arduino · Sensör radarı', plat: ['PC', 'Telefon'], fit: 'land',
     pitch: 'Arduino, HC-SR04 mesafe sensörü ve SG90 servoyla yaptığımız radarın canlı ekranı. Servo durmadan sağa sola döner, yeşil tarama çizgisi cisimleri kırmızıyla işaretler, hedef görülünce lazer yanar. Ortamı öğrenir: bir şey hareket ederse alarm verir ve siren çalar. Cisimleri numaralandırır, hızlarını ölçer, yaklaşıyor mu uzaklaşıyor mu söyler. Arduino’n yoksa Demo ile dene.',
     keys: [['Arduino’ya bağlan', 'USB ile canlı radar'], ['Demo', 'sahte veriyle dene'], ['Hız', 'tarama hızı'], ['Menzil', '30–400 cm']],
