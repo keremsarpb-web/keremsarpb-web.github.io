@@ -1,0 +1,61 @@
+<!doctype html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<title>Küp Gezgini – ray tracing insansı robot oyunu | KSB Games</title>
+<meta name="description" content="Küp Gezgini: bacakları süspansiyonlu insansı robotunla kutulara bölünen sonsuz bir gezegende koş, zıpla, savaş. Gerçek zamanlı ray tracing, HDR ışık, prosedürel arazi. Tarayıcıda ücretsiz.">
+<link rel="canonical" href="https://keremsarpb-web.github.io/games/kup-gezgini.html">
+<meta property="og:site_name" content="KSB Games">
+<meta property="og:title" content="Küp Gezgini – ray tracing insansı robot oyunu | KSB Games">
+<meta property="og:description" content="İnsansı robotunla kutulardan oluşan gezegeni gez, çekirdekleri topla, yedi kuleyi yak.">
+<meta property="og:url" content="https://keremsarpb-web.github.io/games/kup-gezgini.html">
+<meta property="og:image" content="https://keremsarpb-web.github.io/thumbs/kup-gezgini.jpg">
+<link rel="icon" href="../favicon.svg" type="image/svg+xml">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Saira+Condensed:wght@500;600;800&display=swap" rel="stylesheet">
+<style>
+*{box-sizing:border-box}[hidden]{display:none!important}
+html,body{margin:0;height:100%;overflow:hidden;background:#1a1310;color:#f4ecdb;font:500 18px/1.4 "Saira Condensed","Arial Narrow",system-ui,sans-serif;user-select:none;-webkit-user-select:none;touch-action:none}
+#t{position:fixed;inset:0;width:100%;height:100%;display:block}
+.kat{position:fixed;inset:0;display:flex;flex-direction:column;justify-content:center;align-items:flex-start;gap:10px;padding:max(20px,4vh) max(24px,6vw);overflow:auto;touch-action:auto;background:linear-gradient(90deg,rgba(26,16,12,.82),rgba(26,16,12,.35) 48%,transparent 72%)}
+#dur,#son{background:rgba(26,16,12,.72)}
+h1{margin:0;font-weight:800;font-size:clamp(52px,10vw,132px);line-height:.84;letter-spacing:-.01em}
+h2{margin:0;font-weight:800;font-size:clamp(40px,7vw,84px);line-height:.95}
+.kat p{margin:0;max-width:30em;text-shadow:0 1px 6px #0008}
+button{font:600 22px/1 "Saira Condensed","Arial Narrow",sans-serif;color:#f4ecdb;background:rgba(26,16,12,.62);border:0;padding:15px 20px;min-width:250px;text-align:left;cursor:pointer}
+button.ana{background:#ff5a1f;color:#1a0d06}button:hover,button:focus-visible{background:#f4ecdb;color:#1a0d06;outline:0}button:disabled{opacity:.4;pointer-events:none}
+.tus{display:grid;grid-template-columns:auto 1fr;gap:2px 16px;font-size:17px;text-shadow:0 1px 5px #000a;margin-top:6px}.tus b{font-weight:600;color:#ffb27a}
+#hud{position:fixed;inset:0;pointer-events:none;text-shadow:0 1px 4px #000c;background:linear-gradient(rgba(26,16,12,.55),transparent 104px),linear-gradient(0deg,rgba(26,16,12,.55),transparent 130px)}
+#pusula{position:absolute;top:14px;left:50%;transform:translateX(-50%);width:min(440px,48vw)}
+#sol{position:absolute;top:16px;left:22px;font-weight:800;font-size:30px;line-height:1}#cek{display:flex;gap:7px;margin-top:11px}#cek i{width:15px;height:15px;border:2px solid #f4ecdb;box-shadow:0 1px 4px #0006}#cek i.v{background:#3fe6f5;border-color:#3fe6f5}
+#sag{position:absolute;top:16px;right:22px;font-weight:800;font-size:30px;line-height:1;text-align:right}#sag small{display:block;font:500 15px/1.4 "Saira Condensed",sans-serif}
+#alt{position:absolute;left:22px;bottom:20px;display:flex;align-items:flex-end;gap:20px}
+#hizK{font-weight:800;font-size:62px;line-height:.8;min-width:78px;font-variant-numeric:tabular-nums}#hizK small{font:500 15px "Saira Condensed",sans-serif;margin-left:5px}
+#sus{display:grid;grid-template-columns:auto auto;gap:4px 10px}#sus div{width:16px;height:62px;background:#0006;position:relative}#sus i{position:absolute;left:0;right:0;top:0;background:#f4ecdb}#sus i.sert{background:#ff5a1f}#sus i.hava{background:#3fe6f5}
+#pilK{width:210px}#pilK div{height:9px;background:#0006;margin-top:5px}#pil{display:block;height:100%;background:#3fe6f5}#pil.az{background:#ff3b26}
+#mesaj{position:absolute;left:50%;top:22%;transform:translateX(-50%);width:min(90vw,30em);text-align:center;font-weight:600;font-size:clamp(21px,2.6vw,30px);line-height:1.15;transition:opacity .35s;opacity:0;text-shadow:0 2px 10px #000c}
+#nisan{position:absolute;left:50%;top:50%;width:20px;height:20px;margin:-10px;border:2px solid #f4ecdbcc;transition:transform .12s}#nisan.k{border-color:#ff3b26;transform:rotate(45deg) scale(1.35)}
+#dokun{position:fixed;inset:0}#dokun button{position:absolute;min-width:0;width:78px;height:78px;padding:0;text-align:center;font-size:16px;background:rgba(26,16,12,.45)}#dokun button.bas{background:#ff5a1f}
+#kol{position:absolute;width:112px;height:112px;margin:-56px;border:2px solid #f4ecdb66;opacity:0;pointer-events:none}#kol i{position:absolute;left:36px;top:36px;width:36px;height:36px;background:#f4ecdbaa}
+@media (pointer:coarse){#mesaj{top:40%}.fare{display:none!important}#alt{bottom:auto;top:92px;transform:scale(.72);transform-origin:0 0}}
+@media (max-height:620px){h1{font-size:15vh}.kat{justify-content:flex-start;gap:7px}button{padding:10px 16px;font-size:19px}.tus{font-size:15px}}
+</style>
+</head>
+<body>
+<canvas id="t"></canvas>
+<div id="hud" hidden>
+  <div id="sol"><span id="gorev"></span><div id="cek"></div></div><canvas id="pusula" width="880" height="72"></canvas><div id="sag"><span id="skor">0</span><small>puan</small></div>
+  <div id="mesaj" role="status"></div><div id="nisan"></div>
+  <div id="alt"><div id="hizK"><span id="hiz">0</span><small>km/s</small></div><div id="sus" title="Bacak süspansiyonu"><div><i id="s0"></i></div><div><i id="s1"></i></div></div><div id="pilK">Pil <span id="pilY"></span><div><i id="pil"></i></div></div></div>
+</div>
+<div id="dokun" hidden><div id="kol"><i></i></div><button data-t="ates" style="right:20px;bottom:24px">ATEŞ</button><button data-t="comel" style="right:108px;bottom:24px">ZIPLA</button><button data-t="turbo" style="right:20px;bottom:112px">KOŞ</button><button data-t="duz" style="right:108px;bottom:112px">KURTAR</button><button data-t="dur" style="right:14px;top:74px;width:54px;height:48px">II</button></div>
+<div id="menu" class="kat"><h1>KÜP<br>GEZGİNİ</h1><p>Kutulara bölünmüş bir gezegende insansı robotunla koş ve zıpla. Çekirdekleri topla, yedi kuleyi yak.</p><p id="yuk">Yükleniyor…</p>
+  <button id="devam" class="ana" hidden>Devam et</button><button id="yeni" class="ana" disabled>Yeni oyun</button><button class="kal">Görüntü</button><p id="kart" hidden style="font-size:16px">Oyun şu an dahili ekran kartında çalışıyor. Bilgisayarında NVIDIA ya da AMD kart varsa: Windows Ayarları › Ekran › Grafik › tarayıcın › Yüksek performans. Sonra tarayıcıyı kapatıp aç.</p><p id="rekor"></p>
+  <div class="tus fare"><b>WASD</b><span>yürü</span><b>Fare</b><span>bak, sol tık ateş</span><b>Boşluk</b><span>basılı tut: çömel, bırak: sıçra</span><b>Shift</b><span>koş</span><b>R</b><span>takılınca kurtar</span><b>F · C · T</b><span>far · kafa kamerası · günün saati</span></div></div>
+<div id="dur" class="kat" hidden><h2>Durdu</h2><button id="don" class="ana">Oyuna dön</button><button class="kal">Görüntü</button><button id="ana">Ana menü</button><p>Oyun her kulede kaydedilir. Güneşte durunca pil yavaşça dolar, suda çabuk biter.</p></div>
+<div id="son" class="kat" hidden><h2 id="sonB"></h2><p id="sonY"></p><button id="tekrar" class="ana">Yeniden dene</button><button id="ana2">Ana menü</button></div>
+<script type="module" src="kup-gezgini/oyun.js"></script>
+<script src="../guncel.js"></script>
+</body>
+</html>
