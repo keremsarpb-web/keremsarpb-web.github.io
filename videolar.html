@@ -1,0 +1,217 @@
+<!doctype html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Videolar – KSB Games</title>
+<meta name="description" content="KSB Games kısa bilgi videoları: Dünya dursa ne olur, kara deliğe düşsen ne olur, uzayda kıyafetsiz kalsan ne olur? Kaydır ve izle.">
+<link rel="canonical" href="https://keremsarpb-web.github.io/videolar.html">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="KSB Games">
+<meta property="og:title" content="KSB Games Videoları">
+<meta property="og:description" content="Kısa, 3D bilgi videoları. Kaydır ve izle.">
+<meta property="og:image" content="https://keremsarpb-web.github.io/video/uzayda-kiyafetsiz.jpg">
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<link rel="icon" href="favicon.png" type="image/png">
+<meta name="theme-color" content="#120c22">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Figtree:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+  /* Kısa video akışı: her ekran bir video, yukarı kaydırınca sıradaki. Yalnızca ekrandaki video oynar. */
+  :root { --night:#120c22; --plum:#1d1435; --line:rgba(173,150,255,.18); --orange:#ff8a1f; --violet:#8b6cff; --ink:#f4f0ff; --soft:#b7acd6; --top:52px; color-scheme:dark; }
+  * { box-sizing:border-box; }
+  html, body { margin:0; height:100%; background:var(--night); color:var(--ink); font-family:'Figtree',system-ui,sans-serif; overflow:hidden; overscroll-behavior:none; }
+  button, a { font:inherit; color:inherit; }
+  button { cursor:pointer; }
+  :focus-visible { outline:3px solid var(--orange); outline-offset:2px; }
+  .top { position:fixed; top:0; left:0; right:0; height:calc(var(--top) + env(safe-area-inset-top,0px)); padding:env(safe-area-inset-top,0px) max(10px,env(safe-area-inset-right,0px)) 0 max(10px,env(safe-area-inset-left,0px));
+    display:flex; align-items:center; gap:10px; background:rgba(18,12,34,.92); border-bottom:1px solid var(--line); z-index:20; }
+  .back { display:flex; align-items:center; gap:8px; text-decoration:none; font-family:'Fredoka'; font-weight:700; font-size:18px; flex:none; }
+  .back svg { width:30px; height:30px; }
+  .back span { color:var(--orange); }
+  .now { flex:1; text-align:center; color:var(--soft); font-weight:700; font-size:14px; }
+  .tb { border:1px solid var(--line); background:rgba(255,255,255,.06); border-radius:10px; height:36px; min-width:38px; display:inline-flex; align-items:center; justify-content:center; flex:none; }
+  .tb:hover { border-color:var(--violet); }
+  .tb:disabled { opacity:.35; cursor:default; }
+  .tb svg { width:16px; height:16px; }
+  .feed { position:fixed; left:0; right:0; bottom:0; top:calc(var(--top) + env(safe-area-inset-top,0px)); overflow-y:scroll; scroll-snap-type:y mandatory; scrollbar-width:none; overscroll-behavior:contain; }
+  .feed::-webkit-scrollbar { display:none; }
+  .slide { position:relative; height:100%; scroll-snap-align:start; scroll-snap-stop:always; display:flex; align-items:center; justify-content:center; overflow:hidden; }
+  .bg { position:absolute; inset:-30px; background:var(--plum) center/cover no-repeat; filter:blur(28px) brightness(.4) saturate(1.3); }
+  .frame { position:relative; height:100%; width:100%; background:#000; }
+  .clip { position:absolute; inset:0; overflow:hidden; }
+  .clip video { position:absolute; inset:0; width:100%; height:100%; object-fit:cover; display:block; }
+  .tap { position:absolute; inset:0; width:100%; border:0; padding:0; background:linear-gradient(180deg,transparent 78%,rgba(10,6,20,.8) 100%); }
+  .big { position:absolute; left:50%; top:50%; width:74px; height:74px; margin:-37px 0 0 -37px; border-radius:50%; background:var(--orange); color:#1c0d00; display:grid; place-items:center; pointer-events:none; opacity:0; transform:scale(.7); transition:opacity .15s, transform .15s; }
+  .big svg { width:30px; height:30px; margin-left:4px; }
+  .slide.paused .big { opacity:.94; transform:none; }
+  .info { position:absolute; left:0; right:76px; bottom:0; padding:0 16px calc(24px + env(safe-area-inset-bottom,0px)); pointer-events:none; }
+  .info h2 { font-family:'Fredoka'; font-weight:700; font-size:21px; line-height:1.15; margin:0; text-shadow:0 2px 10px #000; }
+  .side { position:absolute; right:10px; bottom:calc(30px + env(safe-area-inset-bottom,0px)); display:flex; flex-direction:column; gap:14px; align-items:center; }
+  .side button { border:0; background:none; padding:0; display:flex; flex-direction:column; align-items:center; gap:4px; font-size:12px; font-weight:700; text-shadow:0 1px 4px #000; }
+  .ic { width:48px; height:48px; border-radius:50%; background:rgba(18,12,34,.7); border:1px solid var(--line); display:grid; place-items:center; transition:transform .12s, background .2s; }
+  .side button:hover .ic { background:rgba(139,108,255,.45); }
+  .side button:active .ic { transform:scale(.9); }
+  .side svg { width:22px; height:22px; }
+  .like.on .ic { background:#ff3d6e; border-color:#ff3d6e; }
+  .seek { position:absolute; left:0; right:0; bottom:env(safe-area-inset-bottom,0px); width:100%; height:18px; margin:0; appearance:none; -webkit-appearance:none; background:none; cursor:pointer; touch-action:none; }
+  .seek::-webkit-slider-runnable-track { height:4px; border-radius:4px; background:linear-gradient(90deg,var(--orange) var(--p,0%),rgba(255,255,255,.3) var(--p,0%)); }
+  .seek::-moz-range-track { height:4px; border-radius:4px; background:linear-gradient(90deg,var(--orange) var(--p,0%),rgba(255,255,255,.3) var(--p,0%)); }
+  .seek::-webkit-slider-thumb { -webkit-appearance:none; width:14px; height:14px; margin-top:-5px; border-radius:50%; background:var(--orange); }
+  .seek::-moz-range-thumb { width:14px; height:14px; border:0; border-radius:50%; background:var(--orange); }
+  .unmute { position:fixed; left:50%; top:calc(var(--top) + 14px + env(safe-area-inset-top,0px)); transform:translateX(-50%); z-index:16; border:0; border-radius:999px; background:var(--ink); color:var(--plum); font-weight:700; font-size:15px; padding:10px 18px; display:flex; align-items:center; gap:8px; white-space:nowrap; }
+  .unmute svg { width:18px; height:18px; }
+  .unmute[hidden] { display:none; }
+  .hint { position:fixed; left:50%; top:calc(var(--top) + 64px + env(safe-area-inset-top,0px)); transform:translateX(-50%); white-space:nowrap; background:rgba(18,12,34,.78); padding:10px 16px; border-radius:14px; z-index:15; pointer-events:none; display:flex; flex-direction:column; align-items:center; gap:4px; font-family:'Fredoka'; font-weight:600; font-size:16px; transition:opacity .5s; }
+  .hint svg { width:32px; height:32px; animation:swipe 1.4s ease-in-out infinite; }
+  @keyframes swipe { 0% { transform:translateY(14px); opacity:0; } 30% { opacity:1; } 100% { transform:translateY(-16px); opacity:0; } }
+  .hint.off { opacity:0; }
+  .toast { position:fixed; left:50%; bottom:calc(24px + env(safe-area-inset-bottom,0px)); opacity:0; pointer-events:none; transform:translate(-50%,60px); background:var(--ink); color:var(--plum); font-weight:700; padding:10px 18px; border-radius:12px; transition:transform .25s, opacity .25s; z-index:30; max-width:calc(100% - 32px); }
+  .toast.on { opacity:1; transform:translate(-50%,0); }
+  @media (min-width:760px) and (min-aspect-ratio:4/5) {
+    .frame { height:calc(100% - 32px); width:auto; aspect-ratio:9/16; border-radius:18px; box-shadow:0 20px 60px rgba(0,0,0,.6); }
+    .clip { border-radius:18px; }
+    .side { right:auto; left:calc(100% + 16px); bottom:12px; }
+    .info { right:0; }
+  }
+  @media (max-width:420px) { .back b { display:none; } }
+  @media (prefers-reduced-motion:reduce) { .hint svg { animation:none; } }
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <defs>
+    <symbol id="mark" viewBox="0 0 64 64"><circle cx="32" cy="32" r="30" fill="#241a40" stroke="#ff8a1f" stroke-width="3"/><rect x="16" y="20" width="32" height="20" rx="8" fill="#ff8a1f"/><path d="M22 30h7M25.5 26.5v7" stroke="#241a40" stroke-width="2.6" stroke-linecap="round"/><circle cx="38" cy="27.5" r="2.2" fill="#241a40"/><circle cx="42" cy="32" r="2.2" fill="#241a40"/><path d="M22 47h20" stroke="#8b6cff" stroke-width="2.5" stroke-linecap="round"/></symbol>
+    <symbol id="i-play" viewBox="0 0 24 24"><path d="M7 4.5v15l12.5-7.5z" fill="currentColor"/></symbol>
+    <symbol id="i-up" viewBox="0 0 24 24"><path d="M6 15l6-6 6 6" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+    <symbol id="i-dn" viewBox="0 0 24 24"><path d="M6 9l6 6 6-6" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+    <symbol id="i-heart" viewBox="0 0 24 24"><path d="M12 20.5s-7.5-4.6-7.5-10.2A4.3 4.3 0 0 1 12 7.6a4.3 4.3 0 0 1 7.5 2.7c0 5.6-7.5 10.2-7.5 10.2z" fill="currentColor"/></symbol>
+    <symbol id="i-share" viewBox="0 0 24 24"><path d="M14 5l6 6-6 6M20 11H10a6 6 0 0 0-6 6v2" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+    <symbol id="i-on" viewBox="0 0 24 24"><path d="M4 9.5v5h3.5L12 18.5v-13L7.5 9.5z" fill="currentColor"/><path d="M15.5 9a4.2 4.2 0 0 1 0 6M18 6.5a7.8 7.8 0 0 1 0 11" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></symbol>
+    <symbol id="i-off" viewBox="0 0 24 24"><path d="M4 9.5v5h3.5L12 18.5v-13L7.5 9.5z" fill="currentColor"/><path d="M16 9.5l5 5M21 9.5l-5 5" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></symbol>
+    <symbol id="i-swipe" viewBox="0 0 24 24"><path d="M12 20V5m0 0l-5 5m5-5l5 5" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+  </defs>
+</svg>
+
+<div class="top">
+  <a class="back" href="./" aria-label="KSB Games ana sayfa"><svg aria-hidden="true"><use href="#mark"/></svg><b>KSB <span>GAMES</span></b></a>
+  <div class="now" id="now"></div>
+  <button class="tb" id="prev" type="button" aria-label="Önceki video"><svg aria-hidden="true"><use href="#i-up"/></svg></button>
+  <button class="tb" id="next" type="button" aria-label="Sonraki video"><svg aria-hidden="true"><use href="#i-dn"/></svg></button>
+</div>
+<main class="feed" id="feed" tabindex="-1" aria-label="Video akışı"></main>
+<button class="unmute" id="unmute" type="button" hidden><svg aria-hidden="true"><use href="#i-off"/></svg>Sesi aç</button>
+<div class="hint" id="hint" aria-hidden="true"><svg><use href="#i-swipe"/></svg>Sıradaki video için yukarı kaydır</div>
+<div class="toast" id="toast" role="status"></div>
+
+<script>
+'use strict';
+// Yeni video eklemek için: video/<id>.mp4 ve video/<id>.jpg dosyalarını koy, buraya bir satır ekle.
+const VIDEOS = [
+  { id: 'dunya-durursa', title: 'Dünya bir anda dönmeyi durdursa ne olur?' },
+  { id: 'kara-delige-dusmek', title: 'Bir kara deliğe düşsen ne olur?' },
+  { id: 'uzayda-kiyafetsiz', title: 'Uzayda kıyafetsiz kalsan ne olur?' },
+  { id: 'dunyanin-icinden-dusmek', title: 'Dünya’nın içinden düşsen ne olur?' },
+];
+const V = '?v=1';   // video dosyaları değişince artır
+const $ = id => document.getElementById(id);
+const use = id => `<svg aria-hidden="true"><use href="#${id}"/></svg>`;
+const store = { get(k, d) { try { const v = localStorage.getItem(k); return v === null ? d : JSON.parse(v); } catch (e) { return d; } },
+                set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} } };
+const likes = new Set(store.get('ksb-video-likes', []));
+const feed = $('feed');
+feed.innerHTML = VIDEOS.map((v, i) => `
+  <section class="slide" data-i="${i}" aria-label="${v.title}">
+    <div class="bg" style="background-image:url('video/${v.id}.jpg${V}')"></div>
+    <div class="frame">
+      <div class="clip">
+        <video src="video/${v.id}.mp4${V}" poster="video/${v.id}.jpg${V}" preload="none" playsinline loop></video>
+        <button class="tap" type="button" aria-label="Oynat ya da duraklat"></button>
+        <div class="big">${use('i-play')}</div>
+        <div class="info"><h2>${v.title}</h2></div>
+        <input class="seek" type="range" min="0" max="1000" value="0" aria-label="Videoda ilerle">
+      </div>
+      <div class="side">
+        <button class="like${likes.has(v.id) ? ' on' : ''}" type="button" aria-pressed="${likes.has(v.id)}"><span class="ic">${use('i-heart')}</span>Beğen</button>
+        <button class="share" type="button"><span class="ic">${use('i-share')}</span>Paylaş</button>
+        <button class="snd" type="button"><span class="ic">${use('i-on')}</span><span class="st">Ses</span></button>
+      </div>
+    </div>
+  </section>`).join('');
+const slides = [...feed.children], vids = slides.map(s => s.querySelector('video'));
+
+let cur = -1, muted = false;
+function setMuted(m) {
+  muted = m; vids.forEach(v => v.muted = m);
+  $('unmute').hidden = !m;
+  document.querySelectorAll('.snd').forEach(b => { b.querySelector('.ic').innerHTML = use(m ? 'i-off' : 'i-on'); b.setAttribute('aria-label', m ? 'Sesi aç' : 'Sesi kapat'); });
+}
+// tarayıcı dokunmadan sesli başlatmaya izin vermezse sessiz başlar, "Sesi aç" düğmesi çıkar
+async function start(i) {
+  const v = vids[i];
+  try { await v.play(); }
+  catch (e) {
+    if (e.name !== 'NotAllowedError' || i !== cur || v.muted) return;
+    setMuted(true); v.play().catch(() => {});
+  }
+}
+function activate(i) {
+  if (i === cur) return;
+  if (cur >= 0) { vids[cur].pause(); vids[cur].currentTime = 0; }
+  cur = i;
+  $('now').textContent = `${i + 1} / ${VIDEOS.length}`;
+  $('prev').disabled = i === 0; $('next').disabled = i === VIDEOS.length - 1;
+  try { history.replaceState(null, '', '#' + VIDEOS[i].id); } catch (e) {}
+  start(i);
+  if (vids[i + 1]) vids[i + 1].preload = 'metadata';
+}
+vids.forEach((v, i) => {
+  const s = slides[i], bar = s.querySelector('.seek');
+  v.addEventListener('play', () => s.classList.remove('paused'));
+  v.addEventListener('pause', () => { if (i === cur) s.classList.add('paused'); });
+  v.addEventListener('timeupdate', () => { const p = v.duration ? v.currentTime / v.duration : 0; bar.value = p * 1000; bar.style.setProperty('--p', p * 100 + '%'); });
+  bar.addEventListener('input', () => { if (v.duration) v.currentTime = bar.value / 1000 * v.duration; bar.style.setProperty('--p', bar.value / 10 + '%'); });
+});
+const io = new IntersectionObserver(es => { for (const e of es) if (e.isIntersecting) activate(+e.target.dataset.i); }, { root: feed, threshold: 0.6 });
+
+const toggle = () => vids[cur].paused ? start(cur) : vids[cur].pause();
+function go(d) { const s = slides[cur + d]; if (s) { s.scrollIntoView({ behavior: 'smooth' }); hideHint(); } }
+$('prev').onclick = () => go(-1);
+$('next').onclick = () => go(1);
+$('unmute').onclick = () => { setMuted(false); start(cur); };
+feed.addEventListener('click', e => {
+  if (e.target.closest('.tap')) { toggle(); return; }
+  if (e.target.closest('.snd')) { setMuted(!muted); return; }
+  const id = VIDEOS[cur].id, l = e.target.closest('.like');
+  if (l) { likes.has(id) ? likes.delete(id) : likes.add(id); l.classList.toggle('on', likes.has(id)); l.setAttribute('aria-pressed', likes.has(id)); store.set('ksb-video-likes', [...likes]); return; }
+  if (e.target.closest('.share')) {
+    const url = location.origin + location.pathname + '#' + id;
+    if (navigator.share) navigator.share({ title: VIDEOS[cur].title, url }).catch(() => {});
+    else if (navigator.clipboard) navigator.clipboard.writeText(url).then(() => toast('Bağlantı kopyalandı'), () => toast(url));
+    else toast(url);
+  }
+});
+addEventListener('keydown', e => {
+  if (e.ctrlKey || e.metaKey || e.altKey || e.target.matches('.seek')) return;
+  if (e.key === 'ArrowDown' || e.key === 'PageDown') { e.preventDefault(); go(1); }
+  else if (e.key === 'ArrowUp' || e.key === 'PageUp') { e.preventDefault(); go(-1); }
+  else if (e.key === ' ' && !e.target.closest('button,a')) { e.preventDefault(); toggle(); }
+  else if (e.key.toLowerCase() === 'm') setMuted(!muted);
+});
+document.addEventListener('visibilitychange', () => { if (document.hidden && cur >= 0) vids[cur].pause(); });
+let tt = 0;
+function toast(t) { const el = $('toast'); el.textContent = t; el.classList.add('on'); clearTimeout(tt); tt = setTimeout(() => el.classList.remove('on'), 2400); }
+function hideHint() { $('hint').classList.add('off'); store.set('ksb-video-hint', 1); }
+if (store.get('ksb-video-hint', 0)) $('hint').classList.add('off'); else setTimeout(() => $('hint').classList.add('off'), 5000);
+feed.addEventListener('scroll', () => { if (Math.abs(feed.scrollTop - Math.max(0, cur) * feed.clientHeight) > 40) hideHint(); }, { passive: true });
+
+// paylaşılan bağlantı (#id) o videodan başlar
+const first = VIDEOS.findIndex(v => '#' + v.id === location.hash);
+if (first > 0) slides[first].scrollIntoView();
+activate(Math.max(0, first));
+slides.forEach(s => io.observe(s));
+window.KSB_BOSTA = () => cur < 0 || vids[cur].paused; // guncel.js: video oynamıyorsa yeni sürüme kendiliğinden geç
+</script>
+<script src="guncel.js"></script>
+</body>
+</html>
