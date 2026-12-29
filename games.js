@@ -1,6 +1,11 @@
 // KSB Games oyun listesi: ana sayfa (index.html) ve kaydırmalı akış (kaydir.html) bu listeyi okur.
 // genre: aksiyon | korku | rahat | bulmaca · fit: 'land' = yatay ekran için yapılmış (masaüstünde geniş çerçeve)
 window.KSB_GAMES = [
+  { id: 'derin-cekirdek', title: 'Derin Çekirdek', genre: 'aksiyon', label: 'Dev robot · Canavar · Ray tracing', plat: ['Tarayıcı', 'Telefon'], fit: 'land',
+    pitch: 'Yerin 1.400 metre altındaki Tesis 7. Tünelden dev canavarlar çıkıyor ve onları durdurabilecek tek şey 22 metrelik savaş robotu Demirkıran. Yumruk serisi, plazma topu, kalkan ve füzelerle üç dalgayı ve Kor Dev\'i yen. Işın izlemeli gölgeler, PBR kaplamalar, ıslak zeminde yansımalar, tozlu ışık hüzmeleri ve sinematik ara sahneler.',
+    keys: [['WASD', 'yürü · Shift koş'], ['Fare', 'bak'], ['Sol tık', 'yumruk serisi'], ['Sağ tık', 'basılı tut: plazma topu'], ['E', 'kalkan'], ['F', 'füze'], ['Boşluk', 'atıl']],
+    note: 'Işın izleme ekran kartını zorlar: oyun akıcı kalmak için çözünürlüğü kendisi ayarlar. Yavaşsa menüden Görüntü’yü düşük yap. Telefonda ekrandaki joystick ve tuşlarla oynanır.',
+    web: true },
   { id: 'kup-gezgini', title: 'Küp Gezgini', genre: 'aksiyon', label: 'İnsansı robot · Ray tracing · Açık dünya', plat: ['Tarayıcı', 'Telefon', 'Kumanda'], fit: 'land',
     pitch: 'İnsansı robotunla kutulara bölünmüş sonsuz bir gezegende yürü, koş, zıpla. Bacaklarında yaylı süspansiyon var: basamakları tırman, çömelip yükseğe sıçra. Işıklı çekirdekleri topla, yedi kuleyi yak, düşman robotları yumruklayıp parçala, avcı küpleri plazma topuyla vur. Gölgeler, yansımalar ve seken ışık gerçek zamanlı ray tracing ile hesaplanır; gün batar, neon kuleler geceyi aydınlatır.',
     keys: [['WASD', 'yürü'], ['Fare', 'bak · sol tık ateş'], ['Sağ tık / Q', 'yumruk'], ['Boşluk', 'çömel, bırakınca sıçra'], ['Shift', 'koş'], ['R', 'takılınca kurtar'], ['F', 'far'], ['C', 'kafa kamerası'], ['T', 'günün saati']],
