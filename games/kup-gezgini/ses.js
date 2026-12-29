@@ -20,6 +20,8 @@ export class Ses {
   ates() { this.ton(1500, 260, .13, .16, 'square'); } dusmanAtes() { this.ton(500, 120, .2, .1, 'sawtooth'); }
   carp(s) { this.hisir(.16, 500, 70, Math.min(.6, s * .06)); this.ton(110, 45, .14, Math.min(.4, s * .04)); }
   adim(s, su) { this.hisir(su ? .25 : .09, su ? 1800 : 420, su ? 300 : 90, Math.min(.35, .1 + s * .09)); this.ton(95, 48, .08, Math.min(.3, .06 + s * .07)); if (!su) this.ton(620, 380, .05, .015, 'square'); }
+  savur() { this.hisir(.14, 900, 2600, .14, 2); }
+  yumruk(g) { this.hisir(.12, 3200, 120, .6 * g); this.ton(170, 38, .2, .55 * g); this.ton(980, 240, .16, .12 * g, 'square'); this.ton(1470, 700, .3, .05 * g, 'triangle'); }
   zipla() { this.hisir(.35, 2600, 200, .3, 3); this.ton(120, 420, .22, .16, 'triangle'); }
   patla() { this.hisir(.8, 2200, 50, .8); this.ton(140, 30, .5, .5); }
   al() { [523, 784, 1046].forEach((f, i) => this.ton(f, f, .3, .14, 'triangle', i * .06)); }

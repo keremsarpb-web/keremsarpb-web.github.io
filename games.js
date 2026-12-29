@@ -2,8 +2,8 @@
 // genre: aksiyon | korku | rahat | bulmaca · fit: 'land' = yatay ekran için yapılmış (masaüstünde geniş çerçeve)
 window.KSB_GAMES = [
   { id: 'kup-gezgini', title: 'Küp Gezgini', genre: 'aksiyon', label: 'İnsansı robot · Ray tracing · Açık dünya', plat: ['Tarayıcı', 'Telefon', 'Kumanda'], fit: 'land',
-    pitch: 'İnsansı robotunla kutulara bölünmüş sonsuz bir gezegende yürü, koş, zıpla. Bacaklarında yaylı süspansiyon var: basamakları tırman, çömelip yükseğe sıçra. Işıklı çekirdekleri topla, yedi kuleyi yak, avcı küpleri plazma topuyla vur. Gölgeler, yansımalar ve seken ışık gerçek zamanlı ray tracing ile hesaplanır; gün batar, neon kuleler geceyi aydınlatır.',
-    keys: [['WASD', 'yürü'], ['Fare', 'bak · sol tık ateş'], ['Boşluk', 'çömel, bırakınca sıçra'], ['Shift', 'koş'], ['R', 'takılınca kurtar'], ['F', 'far'], ['C', 'kafa kamerası'], ['T', 'günün saati']],
+    pitch: 'İnsansı robotunla kutulara bölünmüş sonsuz bir gezegende yürü, koş, zıpla. Bacaklarında yaylı süspansiyon var: basamakları tırman, çömelip yükseğe sıçra. Işıklı çekirdekleri topla, yedi kuleyi yak, düşman robotları yumruklayıp parçala, avcı küpleri plazma topuyla vur. Gölgeler, yansımalar ve seken ışık gerçek zamanlı ray tracing ile hesaplanır; gün batar, neon kuleler geceyi aydınlatır.',
+    keys: [['WASD', 'yürü'], ['Fare', 'bak · sol tık ateş'], ['Sağ tık / Q', 'yumruk'], ['Boşluk', 'çömel, bırakınca sıçra'], ['Shift', 'koş'], ['R', 'takılınca kurtar'], ['F', 'far'], ['C', 'kafa kamerası'], ['T', 'günün saati']],
     note: 'Güneşte durunca pil yavaşça dolar, suda çabuk biter. İlk açılış 10-20 saniye sürebilir. Bilgisayarında NVIDIA ya da AMD kart varsa Windows Ayarları › Ekran › Grafik’ten tarayıcına Yüksek performans ver. Yavaş kalırsa menüden Görüntü’yü Hızlı yap.',
     web: true },
   { id: 'jonnybir', title: 'Jonnybir: Yüzüncü Şafak', genre: 'korku', label: 'Zombi · Hayatta kalma · Gerçekçi 3D', plat: ['PC', 'Tarayıcı'], fit: 'land',

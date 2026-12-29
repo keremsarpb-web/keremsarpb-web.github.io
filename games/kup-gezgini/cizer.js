@@ -1,7 +1,7 @@
 // WebGL2 boru hattı: ışın izle → zamanla biriktir → gürültüyü temizle → HDR birleştir → kenar yumuşat → parlama → ton eşle
 import * as K from './golge.js';
 import { N, SEVIYE } from './arazi.js';
-const DK = K.PARCA, EN = K.VARLIK;
+const PN = K.PARCA * K.GRUP;
 
 export class Cizer {
   constructor(tuval) {
@@ -12,6 +12,7 @@ export class Cizer {
     const p = (f, v = K.KOSE) => this.prog(v, f);
     this.P = { ilk: p(K.ILK), sekme: p(K.SEKME), parlak: p(K.PARLAK), zaman: p(K.ZAMAN), temiz: p(K.TEMIZ), birles: p(K.BIRLES), taa: p(K.TAA), asagi: p(K.ASAGI), yukari: p(K.YUKARI), poz: p(K.POZ), son: p(K.SON), toz: p(K.TOZ_P, K.TOZ_K) };
     this.TA = g.createTexture(); g.bindTexture(g.TEXTURE_2D, this.TA); g.texStorage2D(g.TEXTURE_2D, SEVIYE, g.RG32F, N, N); this.suz(g.NEAREST_MIPMAP_NEAREST, g.NEAREST); 
+    this.TP = g.createTexture(); g.bindTexture(g.TEXTURE_2D, this.TP); g.texStorage2D(g.TEXTURE_2D, 1, g.RGBA32F, 3, PN); this.suz(g.NEAREST); this.parcalar = new Float32Array(PN * 12);
     this.pz = [0, 1].map(() => this.hedef(1, 1, [g.R16F])); this.kare = 0; this.sifir = 1; this.onceki = null; this.kalite = 1;
     this.tv = new Float32Array(8 * 700); this.tb = g.createBuffer(); this.tvao = g.createVertexArray(); g.bindVertexArray(this.tvao); g.bindBuffer(g.ARRAY_BUFFER, this.tb); g.bufferData(g.ARRAY_BUFFER, this.tv.byteLength, g.DYNAMIC_DRAW);
     for (let i = 0; i < 2; i++) { g.enableVertexAttribArray(i); g.vertexAttribPointer(i, 4, g.FLOAT, false, 32, i * 16); } g.bindVertexArray(this.vao);
@@ -52,9 +53,10 @@ export class Cizer {
     if (Math.hypot(o.kam.p[0] + dx - C.p[0], o.kam.p[2] + dz - C.p[2]) > 25) this.sifir = 1;
     const kam = { uKP: C.p, uKX: C.x, uKY: C.y, uKZ: C.z, uTan: C.tan, uKay: kay, uOP: kd(o.kam.p), uOX: o.kam.x, uOY: o.kam.y, uOZ: o.kam.z, uOTan: o.kam.tan, uOKay: o.kay, uRP: R.p, uRQ: R.q, uRPe: kd(o.robot.p), uRQe: o.robot.q, uSifir: this.sifir, uBoy: [this.w, this.h] };
     const G = this.gb[i], Z = this.za[i]; g.disable(g.BLEND);
+    g.activeTexture(g.TEXTURE0); g.bindTexture(g.TEXTURE_2D, this.TP); g.texSubImage2D(g.TEXTURE_2D, 0, 0, 0, 3, Math.max(1, S.np), g.RGBA, g.FLOAT, this.parcalar);
     const ort = [kam, S.isin, { uKare: this.kare % 65536, uKalite: this.kalite, uBir: 1 }];
-    this.gec('ilk', G, { T: this.TA }, ort); this.gec('sekme', this.sk, { T: this.TA, G: G.t[1] }, ort);
-    g.enable(g.BLEND); g.blendFunc(g.ONE, g.ONE); this.gec('parlak', G.ek, { T: this.TA, G: G.t[1], Y: G.t[0], R: G.t[2] }, ort); g.disable(g.BLEND);
+    this.gec('ilk', G, { Pt: this.TP, T: this.TA }, ort); this.gec('sekme', this.sk, { Pt: this.TP, T: this.TA, G: G.t[1] }, ort);
+    g.enable(g.BLEND); g.blendFunc(g.ONE, g.ONE); this.gec('parlak', G.ek, { Pt: this.TP, T: this.TA, G: G.t[1], Y: G.t[0], R: G.t[2] }, ort); g.disable(g.BLEND);
     this.gec('zaman', Z, { A: this.sk.t[0], G: G.t[1], EA: this.za[e].t[0], EN: this.za[e].t[1], EG: this.gb[e].t[1] }, [kam]);
     let a = Z.t[0]; (this.kalite ? [1, 2, 4, 8] : [1, 3]).forEach((ad, n) => { this.gec('temiz', this.te[n & 1], { A: a, G: G.t[1], Nn: Z.t[1] }, [kam, { uAd: ad }]); a = this.te[n & 1].t[0]; });
     this.gec('birles', this.hd, { A: a, G: G.t[1], R: G.t[2], E: G.t[3] }, [S.isin]);

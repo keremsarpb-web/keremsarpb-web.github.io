@@ -25,21 +25,21 @@ export const KALCA = .2;
 export class Robot {
   constructor(arazi) { this.A = arazi; this.koy(0, 0, 0); }
   koy(x, z, yon) {
-    this.p = [x, this.A.y(x, z) + BOY - .1, z]; this.v = [0, 0, 0]; this.yon = yon; this.donus = 0; this.egim = [0, 0]; this.egimV = [0, 0]; this.faz = 0; this.comel = 0; this.darbe = 0; this.sicradi = false; this.basti = []; this.degen = 2; this.hava = 0;
+    this.p = [x, this.A.y(x, z) + BOY - .1, z]; this.v = [0, 0, 0]; this.yon = yon; this.donus = 0; this.egim = [0, 0]; this.egimV = [0, 0]; this.faz = 0; this.comel = 0; this.darbe = 0; this.sicradi = false; this.basti = []; this.degen = 2; this.hava = 0; this.sersem = 0; this.burk = 0;
     this.bacak = [1, -1].map(s => { const c = this.notr(s); return { s, c, bas: c, L: BOY - .1, yer: true, sal: 0, kalk: c }; }); this.dur();
   }
   notr(s, on = 0) { const x = this.p[0] + Math.cos(this.yon) * s * KALCA + this.v[0] * on, z = this.p[2] - Math.sin(this.yon) * s * KALCA + this.v[2] * on; return [x, this.ayakY(x, z), z]; }
   // ayağın basacağı yer: duvar kadar yüksek kutuya basılmaz
   ayakY(x, z) { const h = this.A.y(x, z), t = this.p[1] - BOY + BASAMAK + .1; return h <= t ? h : Math.min(this.A.y(this.p[0], this.p[2]), t); }
   hiz() { return Math.hypot(this.v[0], this.v[2]); }
-  dur() { this.q = Q.carp(Q.carp(Q.eksen([0, 1, 0], this.yon), Q.eksen([1, 0, 0], this.egim[0])), Q.eksen([0, 0, 1], this.egim[1])); }
+  dur() { this.q = Q.carp(Q.carp(Q.eksen([0, 1, 0], this.yon + this.burk), Q.eksen([1, 0, 0], this.egim[0])), Q.eksen([0, 0, 1], this.egim[1])); }
   // g: { hx, hz: istenen yön (dünya, 0–1), kos, comel, bak: ateş ederken dönülecek açı }
   adim(dt, g) {
     const A = this.A, p = this.p, v = this.v, su = kis((1.1 - p[1]) / 1.5, 0, 1), ist = Math.hypot(g.hx, g.hz), tepe = (g.kos ? 12.5 : 6) * (1 - this.comel * .6) * (1 - su * .55), yerde = this.degen > 0;
-    if (yerde) this.hava = 0; else this.hava += dt;
+    this.sersem = Math.max(0, this.sersem - dt); if (yerde) this.hava = 0; else this.hava += dt;
     if (g.comel) this.comel = Math.min(1, this.comel + dt * 2.6); else if (this.comel > 0) { if (this.hava < .15) { v[1] = Math.max(v[1], 0) + 5.6 + this.comel * 5; this.sicradi = true; this.hava = 1; for (const b of this.bacak) b.yer = false; } this.comel = 0; }
     // yatay: istenen hıza tutunma sınırıyla yaklaş
-    const ax = g.hx * tepe - v[0], az = g.hz * tepe - v[2], au = Math.hypot(ax, az), lim = (yerde ? (ist > .1 ? 24 : 30) : 5) * dt, k = au > lim ? lim / au : 1, ix = ax * k, iz = az * k; v[0] += ix; v[2] += iz;
+    const ax = g.hx * tepe - v[0], az = g.hz * tepe - v[2], au = Math.hypot(ax, az), lim = (yerde ? (ist > .1 ? 24 : 30) : 5) * (this.sersem > 0 ? .3 : 1) * dt, k = au > lim ? lim / au : 1, ix = ax * k, iz = az * k; v[0] += ix; v[2] += iz;
     // bacak yayları: yük, basan bacaklara paylaşılır
     const boy = BOY - this.comel * .55, basan = this.bacak.filter(b => b.yer); let F = -M * YER, n = 0;
     for (const b of basan) { const L = p[1] - b.c[1]; if (L < boy + .04) { F += Math.max(0, YAY * (boy + .14 - L) - SIK * v[1]) / basan.length; n++; } }
