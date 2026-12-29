@@ -443,7 +443,7 @@ vec3 bd(vec3 n, vec3 v, vec3 l, M m, vec3 F0){
 vec3 light(vec3 p, vec3 n, vec3 rd, M m, bool full){
   vec3 v=-rd; vec3 col=vec3(0);
   vec3 F0=mix(vec3(.04),m.alb,m.metal);
-  float occ=(full?ao(p,n):1.)*m.ao;
+  float occ=(full&&qual.w>12.?ao(p,n):1.)*m.ao;
   vec3 kd=normalize(vec3(-.35,1.,.22));
   float sh=(full&&dot(n,kd)>0.)?shd(p+n*.3,kd,int(qual.w)):1.;
   col+=KEY*bd(n,v,kd,m,F0)*sh;
@@ -760,13 +760,14 @@ const QL = {
   yuksek: { s: [.38, .8], q: [130, 60, 26, 34] },
   orta: { s: [.3, .62], q: [104, 44, 18, 24] },
   dusuk: { s: [.24, .46], q: [80, 0, 10, 16] },
+  mobil: { s: [.12, .34], q: [64, 0, 7, 10] },
 };
 let kaliteAd = 'otomatik';
 try { kaliteAd = localStorage.getItem('derin-kalite') || 'otomatik'; } catch (e) {}
 if (window.claude?.hot?.data?.kalite) kaliteAd = window.claude.hot.data.kalite;
-let Q = QL.yuksek, olcek = DOKUN ? .32 : .5;
+let Q = QL.yuksek, olcek = DOKUN ? .2 : .5;
 function kaliteUygula() {
-  Q = kaliteAd === 'otomatik' ? (DOKUN ? QL.orta : QL.yuksek) : QL[kaliteAd];
+  Q = kaliteAd === 'otomatik' ? (DOKUN ? QL.mobil : QL.yuksek) : QL[kaliteAd];
   olcek = Math.min(Math.max(olcek, Q.s[0]), Q.s[1]);
   if (kaliteAd !== 'otomatik') olcek = Q.s[1] * (DOKUN ? .75 : 1);
   $('kalite').textContent = 'Görüntü: ' + ({ otomatik: 'otomatik', yuksek: 'yüksek', orta: 'orta', dusuk: 'düşük' })[kaliteAd];
@@ -1525,7 +1526,7 @@ if (DOKUN) {
     if (durum !== 'oyun') return;
     for (const t of e.changedTouches) {
       if (t.target.closest && t.target.closest('button')) continue;
-      if (t.clientX < innerWidth * .42 && jId === null) { jId = t.identifier; jO = [t.clientX, t.clientY]; kol.style.left = jO[0] + 'px'; kol.style.top = jO[1] + 'px'; kol.style.opacity = 1; top.style.transform = ''; }
+      if (t.clientX < innerWidth * .5 && jId === null) { jId = t.identifier; jO = [t.clientX, t.clientY]; kol.style.left = jO[0] + 'px'; kol.style.top = jO[1] + 'px'; kol.style.opacity = 1; top.style.transform = ''; }
       else if (bId === null) { bId = t.identifier; bS = [t.clientX, t.clientY]; }
     }
     e.preventDefault();
@@ -1659,7 +1660,7 @@ function nisanBul() {
 }
 function dongu(now) {
   requestAnimationFrame(dongu);
-  let rdt = Math.min(.05, (now - son) / 1000); son = now;
+  let rdt = Math.min(.1, (now - son) / 1000); son = now;
   if (durum === 'yukleniyor') return;
   // uyarlamalı çözünürlük
   fpsT += rdt; fpsN++;
