@@ -9,7 +9,7 @@ const SIRA = ['lib/three.core.js', 'lib/three.module.js', 'haritalar.js', 'ucakl
 const mod = SIRA.map(a => [a.split('/').pop(), o(a)]);
 const gorulen = new Set();
 for (const [a, s] of mod) { for (const m of s.matchAll(/^(?:import|export)[^;'"]*?from\s*['"]([^'"]+)['"]/gm)) { const h = m[1] === 'three' ? 'three.module.js' : m[1].replace('./', ''); if (!gorulen.has(h)) throw new Error(`${a}: ${m[1]} sırada önce değil`); } gorulen.add(a); }
-const arazi = Object.fromEntries(['fiyort', 'kanyon', 'adalar', 'kutup', 'bogaz', 'metropol'].map(h => [h, o(`arazi-${h}.bin`, 'base64')]));
+const arazi = Object.fromEntries(['fiyort', 'kanyon', 'adalar', 'kutup', 'bogaz', 'metropol', 'col', 'volkan', 'karst', 'alp', 'sonbahar', 'colsehir'].map(h => [h, o(`arazi-${h}.bin`, 'base64')]));
 const acilis = `
 const MOD=${guvenli(mod)},ARAZI=${guvenli(arazi)},PEER=${guvenli(o('lib/peerjs.min.js'))};
 const bl=(x,t)=>URL.createObjectURL(new Blob([x],{type:t})),ham=b=>{const s=atob(b),u=new Uint8Array(s.length);for(let i=0;i<s.length;i++)u[i]=s.charCodeAt(i);return u};

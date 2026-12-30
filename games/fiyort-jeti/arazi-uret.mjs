@@ -25,8 +25,8 @@ const half = z => { let w = K.yari0 + K.yari(z); const dar = Math.min(235, K.yar
 const H = new Float32Array(NX * NZ);
 const ada = []; if (K.tur === 'dag') for (const [z, side, r, hh] of [[600, 1, 62, 90], [1700, -1, 48, 120], [4300, 1, 85, 75], [5200, -1, 55, 150], [6500, 1, 70, 110], [7500, -1, 50, 95], [10100, 1, 60, 135], [11300, -1, 75, 85]]) ada.push({ x: cx(z) + side * half(z) * .62, z, r, h: hh });
 // tropik takımada: yan yana dizilmiş dik kireç taşı kuleler, kumsal etekler
-const kule = []; if (K.tur === 'ada') for (let z = 0; z < L; z += 384) for (let x = -2900; x <= 2900; x += 330) { const a = rnd(), b = rnd(), c = rnd(), e = rnd(), px = x + (a - .5) * 260, pz = z + (b - .5) * 300, m = Math.abs(px - cx(pz)); const R = 45 + c * c * 190 + (m > 900 ? 60 : 0); if (rnd() < .36 || m < 175 + R * 1.15) continue; kule.push({ x: px, z: pz, r: R, h: 70 + e * 230 + R * .7, k: sm(110, 220, R) }); }
-function adaH(x, z, wx, wz) { let h = -42; const kx = x + (wx - x) * .55, kz = z + (wz - z) * .55, pur = fbm(x, z, 96, 4, 90); for (const a of kule) { let dz = kz - a.z; if (dz > L / 2) dz -= L; if (dz < -L / 2) dz += L; const dx = kx - a.x; if (Math.abs(dx) > a.r * 3 || Math.abs(dz) > a.r * 3) continue; const q = Math.hypot(dx, dz) / a.r + pur * .22; const g = a.h * (1 - sm(.42, 1.04, q) ** 1.35) * (.72 + .5 * ridge(x, z, 192, 4, 61)); a.h = Math.min(a.h, 60 + a.r * 1.55); const kum = 9 * (1 - sm(.95, 1.35 + a.k * .35, q)) - 42 * sm(1.15 + a.k * .3, 2.6, q); h = Math.max(h, g + kum); } return h; }
+const kule = []; const Y = K.sik; if (K.tur === 'ada') for (let z = 0; z < L; z += Y ? Y.dz : 384) for (let x = -2900; x <= 2900; x += Y ? Y.dx : 330) { const a = rnd(), b = rnd(), c = rnd(), e = rnd(), px = x + (a - .5) * 260, pz = z + (b - .5) * 300, m = Math.abs(px - cx(pz)); const R = Y ? Y.r0 + c * c * Y.r1 : 45 + c * c * 190 + (m > 900 ? 60 : 0); if (rnd() < (Y ? Y.bos : .36) || m < (Y ? Y.yol : 175) + R * 1.15) continue; kule.push({ x: px, z: pz, r: R, h: Y ? Y.h0 + e * Y.h1 + R * .5 : 70 + e * 230 + R * .7, k: sm(110, 220, R) }); }
+function adaH(x, z, wx, wz) { let h = -42; const kx = x + (wx - x) * .55, kz = z + (wz - z) * .55, pur = fbm(x, z, 96, 4, 90); for (const a of kule) { let dz = kz - a.z; if (dz > L / 2) dz -= L; if (dz < -L / 2) dz += L; const dx = kx - a.x; if (Math.abs(dx) > a.r * 3 || Math.abs(dz) > a.r * 3) continue; const q = Math.hypot(dx, dz) / a.r + pur * .22; const g = Y ? a.h * (1 - .22 * q * q) * (1 - sm(.6, 1.04, q)) * (.86 + .22 * ridge(x, z, 192, 4, 61)) : a.h * (1 - sm(.42, 1.04, q) ** 1.35) * (.72 + .5 * ridge(x, z, 192, 4, 61)); a.h = Math.min(a.h, 60 + a.r * (Y ? Y.dik : 1.55)); const kum = 9 * (1 - sm(.95, 1.35 + a.k * .35, q)) - 42 * sm(1.15 + a.k * .3, 2.6, q); h = Math.max(h, g + kum); } return h; }
 console.time('taban');
 for (let j = 0; j < NZ; j++) for (let i = 0; i < NX; i++) {
   const x = (i - 512) * C, z = j * C;
@@ -37,13 +37,18 @@ for (let j = 0; j < NZ; j++) for (let i = 0; i < NX; i++) {
   if (K.tur === 'sehir') { // düz kıyı ovası, rıhtım, gerideki alçak tepeler
     const e = Math.abs(x - cx(z)) - half(z) + 14 * noise(x, z, 384, 21) * (1 - kopru), t = K.tepe * sm(700, 2300, e) * (55 + 85 * (.5 + .5 * noise(x, z, 1536, 22)));
     h = e < 0 ? -2.5 - 44 * (1 - Math.exp(e / 55)) : 7.5 + 1.1 * noise(x, z, 768, 23) + t; h += sm(2680, 3060, Math.abs(x)) * (150 + 130 * fbm(x, z, 768, 5, 24)); H[j * NX + i] = h; continue; }
+  if (K.tur === 'col') { // nehir kıyısı, rüzgârla dizilmiş kumullar, uzakta masa tepeler
+    const e = Math.abs(x - cx(z)) - half(z) + 22 * noise(x, z, 512, 21), q = wx * .8 + wz * .35; const sirt = 1 - Math.abs(noise(q, wz * .35, 384, 31)) * 1.5, kucuk = 1 - Math.abs(noise(q, wz * .5, 96, 32)) * 1.4;
+    h = e < 0 ? -2 - 40 * (1 - Math.exp(e / 60)) : 5 + 5 * sm(0, 160, e) + sm(120, 700, e) * (62 * Math.max(0, sirt) ** 1.4 * (.6 + .5 * noise(x, z, 1536, 33)) + 7 * Math.max(0, kucuk)); if (e > 0) { const m = sm(.18, .34, noise(wx, wz, 1536, 35)) * sm(900, 1500, e); h += m * (150 + 40 * noise(x, z, 192, 36)); }
+    for (const [pz, s, dx, ph] of K.piramit) { let dz = z - pz; if (dz > L / 2) dz -= L; if (dz < -L / 2) dz += L; const r = ph * 1.05, k = Math.max(Math.abs(x - cx(pz) - s * (half(pz) + dx - 250)), Math.abs(dz)) / r; if (k < 1.7) h = h * sm(1.05, 1.7, k) + 9 * (1 - sm(1.05, 1.7, k)); if (k < 1) h = 9 + (1 - k) * ph; }
+    H[j * NX + i] = h; continue; }
   if (K.tur === 'ada') { h = adaH(x, z, wx, wz); H[j * NX + i] = h; continue; }
   if (K.tur === 'kanyon' && d >= 0) { // düz tabakalı kaya: basamak basamak yükselen duvarlar, üstte masa dağları
     const v = 250 * (1 - Math.exp(-d / 55)) + 210 * sm(150, 900, d + 260 * noise(wx, wz, 768, 33)) * sm(-.25, .25, noise(wx, wz, 768, 44)) + 170 * ridge(wx, wz, 768, 5, 52) * sm(40, 500, d) + 12 * fbm(x, z, 96, 4, 91);
     const b = 62, q = v / b, f = q - Math.floor(q); h = (Math.floor(q) + sm(.52, .98, f) * .86 + f * .14) * b; h = Math.max(h, 2 + d * .12); H[j * NX + i] = h; continue; }
   if (d < 0) h = -70 * (1 - Math.exp(d / 70)) - 1 + 1.2 * noise(x, z, 48, 5);
   else {
-    const yumusak = sm(-.22, .12, noise(side * 5000 + 300, z, 1536, 200 + side)) * (1 - kopru);   // köylerin kurulduğu yumuşak kıyılar
+    const yumusak = sm(-.22 - (K.yumus || 0), .12 - (K.yumus || 0), noise(side * 5000 + 300, z, 1536, 200 + side)) * (1 - kopru);   // köylerin kurulduğu yumuşak kıyılar
     const m = Math.max(0, d - 230 * yumusak);
     const R = ridge(wx, wz, 1536, 7, 40), R2 = ridge(wx + 900, wz, 768, 6, 60);
     const e = 1 - Math.exp(-m / 430);
@@ -52,13 +57,14 @@ for (let j = 0; j < NZ; j++) for (let i = 0; i < NX; i++) {
     h += 14 * fbm(x, z, 96, 4, 90) * sm(0, 120, d);
     h *= 1 - .3 * sm(1700, 2900, Math.abs(x));
   }
+  for (const [pz, s, dx, r, ph] of K.koni || []) { let dz = z - pz; if (dz > L / 2) dz -= L; if (dz < -L / 2) dz += L; const q = Math.hypot(x - cx(pz) - s * dx, dz) / r * (1 + .1 * fbm(x, z, 384, 3, 160)); if (q < 1 && d > 0) { const v = ph * (1 - q) ** 1.35, kr = .17; h = Math.max(h * sm(.35, 1, q), q < kr ? ph * (1 - kr) ** 1.35 - 130 * (1 - sm(.5, 1, q / kr)) : v) + 10 * fbm(x, z, 96, 3, 161) * sm(0, 60, d); } }
   for (const a of ada) { const q = Math.hypot(x - a.x, z - a.z) / a.r * (1 + .45 * fbm(x, z, 96, 3, 140)); if (q < 2) h = Math.max(h, a.h * (1 - sm(.15, 1.15, q)) * (1 + .4 * fbm(x, z, 48, 3, 150)) - 12 * sm(.9, 2, q)); }
   H[j * NX + i] = h;
 }
 console.timeEnd('taban');
 const at = (i, j) => H[(((j % NZ) + NZ) % NZ) * NX + Math.min(NX - 1, Math.max(0, i))];
 // yamaç yönünü izleyen oluklar
-{ const G = new Float32Array(H.length);
+if (K.tur !== 'col') { const G = new Float32Array(H.length);
   for (let j = 0; j < NZ; j++) for (let i = 0; i < NX; i++) {
     const gx = (at(i + 4, j) - at(i - 4, j)) / 48, gz = (at(i, j + 4) - at(i, j - 4)) / 48, s = Math.hypot(gx, gz), h = H[j * NX + i];
     if (s < .15 || h < 5) continue; const x = (i - 512) * C, z = j * C;
@@ -95,7 +101,7 @@ for (let n = 0; n < DAMLA; n++) {
 console.timeEnd('erozyon');
 // fazla dik yamaçları kaydır (72 dereceden dik olmasın)
 for (let it = 0; it < 24; it++) for (let j = 0; j < NZ; j++) for (let i = 1; i < NX - 1; i++) for (const [a, b] of [[1, 0], [0, 1], [1, 1], [-1, 1]]) {
-  const k = j * NX + i, q = ((j + b) % NZ) * NX + i + a, m = 3.0 * C * Math.hypot(a, b), d = H[k] - H[q]; if (Math.abs(d) > m) { const t = (Math.abs(d) - m) * .3 * Math.sign(d); H[k] -= t; H[q] += t; }
+  const k = j * NX + i, q = ((j + b) % NZ) * NX + i + a, m = (K.sik ? 6 : 3) * C * Math.hypot(a, b), d = H[k] - H[q]; if (Math.abs(d) > m) { const t = (Math.abs(d) - m) * .3 * Math.sign(d); H[k] -= t; H[q] += t; }
 }
 // uçuş yolunda kaya kalmasın
 for (let j = 0; j < NZ; j++) { const z = j * C, c = cx(z), w = Math.min(135, half(z) - 60); for (let i = 0; i < NX; i++) { const d = Math.abs((i - 512) * C - c), t = 1 - sm(w - 30, w + 40, d); if (t > 0) H[j * NX + i] = Math.min(H[j * NX + i], H[j * NX + i] * (1 - t) - 40 * t); } }

@@ -18,15 +18,15 @@ export const U = {
   uTime: { value: 0 }, uCam: { value: new V3() }, uSun: { value: OGLE.clone() }, uSunCol: { value: new V3() }, uAmbUp: { value: new V3() }, uAmbDn: { value: new V3() }, uFog: { value: new V3() },
   uEro: { value: 1 }, uPbr: { value: 1 }, uSea: { value: 1 }, uAtmo: { value: 1 }, uCloud: { value: 1 }, uFilm: { value: 1 }, uRefl: { value: 0 },
   tHS: { value: null }, tCone: { value: null }, tNor: { value: null }, tRock: { value: null }, tSky: { value: null }, tWA: { value: null }, tWB: { value: null }, tRefl: { value: null }, uReflMat: { value: new THREE.Matrix4() },
-  uKaya: { value: [new V3(), new V3(), new V3()] }, uCim: { value: [new V3(), new V3()] }, uCimA: { value: new THREE.Vector4() }, uDerin: { value: new V3() }, uSig: { value: new V3() }, uOy: { value: [new V3(), new V3()] }, uGece: { value: 0 }, uPus: { value: 1 }, uKat: { value: 0 }, uSehir: { value: 0 }, tSeh: { value: null },
+  uKaya: { value: [new V3(), new V3(), new V3()] }, uCim: { value: [new V3(), new V3()] }, uCimA: { value: new THREE.Vector4() }, uDerin: { value: new V3() }, uSig: { value: new V3() }, uOy: { value: [new V3(), new V3()] }, uGece: { value: 0 }, uPus: { value: 1 }, uKat: { value: 0 }, uSehir: { value: 0 }, uLav: { value: 0 }, uOrman: { value: 0 }, tSeh: { value: null },
   uTrail: { value: Array.from({ length: 12 }, () => new THREE.Vector4(0, -999, 0, 0)) },
 };
-export function haritaSec(id) { const h = harita = HARITA[id] || HARITA.fiyort, v = (u, a) => u.set(a[0], a[1], a[2]); KOPRU.length = 0; KOPRU.push(...h.kopru); GUN_BATIMI.set(Math.sin(h.az) * Math.cos(h.el), Math.sin(h.el), -Math.cos(h.az) * Math.cos(h.el)); h.kaya.forEach((k, i) => v(U.uKaya.value[i], k)); h.cim.forEach((k, i) => v(U.uCim.value[i], k)); h.oyun.forEach((k, i) => v(U.uOy.value[i], k)); U.uCimA.value.set(h.cimE, h.cimY, h.kar[0], h.kar[1]); v(U.uDerin.value, h.derin); v(U.uSig.value, h.sig); U.uGece.value = h.gece; U.uPus.value = h.pus; U.uKat.value = h.tur === 'kanyon' ? 1 : 0; U.uSehir.value = h.tur === 'sehir' ? 1 : 0; }
+export function haritaSec(id) { const h = harita = HARITA[id] || HARITA.fiyort, v = (u, a) => u.set(a[0], a[1], a[2]); KOPRU.length = 0; KOPRU.push(...h.kopru); GUN_BATIMI.set(Math.sin(h.az) * Math.cos(h.el), Math.sin(h.el), -Math.cos(h.az) * Math.cos(h.el)); h.kaya.forEach((k, i) => v(U.uKaya.value[i], k)); h.cim.forEach((k, i) => v(U.uCim.value[i], k)); h.oyun.forEach((k, i) => v(U.uOy.value[i], k)); U.uCimA.value.set(h.cimE, h.cimY, h.kar[0], h.kar[1]); v(U.uDerin.value, h.derin); v(U.uSig.value, h.sig); U.uGece.value = h.gece; U.uPus.value = h.pus; U.uKat.value = h.tur === 'kanyon' ? 1 : 0; U.uSehir.value = h.tur === 'sehir' ? 1 : 0; U.uLav.value = h.lav || 0; U.uOrman.value = h.orman || 0; }
 // arazide her yerde kullanılan ortak GLSL
 export const ORTAK = /* glsl */`
 precision highp float; precision highp sampler2D; precision highp sampler3D;
 uniform float uTime,uEro,uPbr,uSea,uAtmo,uCloud,uFilm,uRefl,uGece,uPus; uniform vec3 uCam,uSun,uSunCol,uAmbUp,uAmbDn,uFog; uniform sampler2D tHS,tNor,tRock,tSky;
-uniform vec3 uKaya[3],uCim[2],uOy[2],uDerin,uSig;uniform vec4 uCimA;uniform float uKat,uSehir;uniform sampler2D tSeh;
+uniform vec3 uKaya[3],uCim[2],uOy[2],uDerin,uSig;uniform vec4 uCimA;uniform float uKat,uSehir,uLav,uOrman;uniform sampler2D tSeh;
 const float PI=3.14159265;
 vec2 hsUV(vec2 p){return vec2((p.x/${C}.+512.5)/${NX}.,(p.y/${C}.+.5)/${NZ}.);}
 float gunes(vec3 p){float s=textureLod(tHS,hsUV(p.xz),0.).g;return mix(1.,smoothstep(-6.,22.,p.y-s),uAtmo);}
@@ -169,13 +169,14 @@ vec3 araziRenk(vec3 p,vec3 fn){
    vec3 nd=normalize(n-dn*(.55+.35*eg));float duz=nd.y*.5+n.y*.5;
    // çimen yalnız az eğimde
    float ci=smoothstep(.70,.86,duz+uCimA.x+(.12*(hk-.55)))*smoothstep(uCimA.y+90.,uCimA.y-90.,p.y+90.*(leke.a-.5))*smoothstep(3.,9.,p.y);
-   vec3 cim=mix(uCim[0],uCim[1],leke.r*.8+.25*(k2.w-.5));ro=mix(ro,cim*(.6+.7*k2.w),ci);
+   vec3 cim=mix(uCim[0],uCim[1],leke.r*.8+.25*(k2.w-.5));if(uOrman>0.){vec4 t1=texture(tRock,p.xz/61.+.13),t2=texture(tRock,p.zx/143.);cim=mix(cim,vec3(.62,.36,.045),smoothstep(.5,.72,t1.r));cim=mix(cim,vec3(.34,.035,.012),smoothstep(.55,.75,t2.r)*.8);cim*=.55+.8*smoothstep(.3,.75,t1.a);}ro=mix(ro,cim*(.6+.7*k2.w),ci);
    // kar yalnız yüksekte ve asla dik kayada
    float ka=smoothstep(.60-.20*uGece,.76-.20*uGece,duz+.20*(hk-.6)+.1*smoothstep(600.,1000.,p.y))*smoothstep(uCimA.z,uCimA.w,p.y+160.*(leke.r-.5)+110.*(nt.b-.3));
    ro=mix(ro,vec3(.80,.84,.90),ka);nd=normalize(mix(nd,normalize(n-dn*.14),max(ka,ci*.6)));
    if(uCimA.x>.15){float ku=smoothstep(11.,5.,p.y+5.*(leke.r-.5))*smoothstep(.75,.9,n.y);ro=mix(ro,vec3(.62,.54,.38)*(.8+.3*k2.w),ku);}
    // su çizgisinde koyu ıslak taş
    float is=smoothstep(7.,1.5,p.y+4.*(k2.w-.6));ro*=mix(1.,.34,is);rough=mix(mix(.93,.6,ka),.28,is);
+    if(uLav>0.){float c1=smoothstep(.40,.66,nt.b+.30*(leke.a-.5))*smoothstep(70.,190.,p.y),ka=smoothstep(.42,.62,texture(tRock,p.xz/70.+vec2(0.,uTime*.004)).r+.12*sin(uTime*.35+p.x*.01));float l=c1*(1.-ka*.75);ro*=1.-.5*c1;isi+=mix(vec3(3.2,.30,.02),vec3(9.,2.6,.30),l*l)*l*uLav;}
     if(uSehir>.5&&sehirZemin(p,n,dist,k2,ro,rough,isi)){nd=n;hk=.75;}
     al=mix(a1,ro,uPbr);N=normalize(mix(n,nd,uPbr));ao*=mix(1.,.55+.6*hk,uPbr*(1.-ka*.6));
   }
@@ -286,13 +287,14 @@ export function cevreKur(scene, dusuk) {
   const R = rng(42), parcalar = [], DIL = 16, H = (x, z) => ornek(veri.H, x, z), HK = (x, z) => ornek(veri.HK, x, z);
   const birlestir = l => { const p = [], n = [], c = []; for (const [g0, col] of l) { const g = g0.index ? g0.toNonIndexed() : g0; p.push(...g.attributes.position.array); n.push(...g.attributes.normal.array); const k = new THREE.Color(col); for (let i = 0; i < g.attributes.position.count; i++) c.push(k.r, k.g, k.b); } const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(p, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(n, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(c, 3)); return g; };
   const cati = new THREE.CylinderGeometry(.01, 5.4, 3.6, 4, 1).rotateY(Math.PI / 4); cati.scale(1.02, 1, .92);
-  const evG = birlestir([[new THREE.BoxGeometry(7, 6, 6.4).translate(0, 2, 0), '#ffffff'], [cati.translate(0, 6.7, 0), '#1d1a1a'], [new THREE.BoxGeometry(.8, 2.4, .8).translate(1.6, 7.6, .8), '#6a4038']]);
-  const agacG = birlestir([[new THREE.ConeGeometry(2.5, 6, 7, 1, true).translate(0, 4, 0), '#ffffff'], [new THREE.ConeGeometry(1.8, 5, 7, 1, true).translate(0, 7, 0), '#ffffff'], [new THREE.ConeGeometry(1.0, 4, 7, 1, true).translate(0, 9.6, 0), '#ffffff'], [new THREE.CylinderGeometry(.3, .4, 2.4, 5, 1, true).translate(0, .6, 0), '#59402a']]);
+  const evG = birlestir([[new THREE.BoxGeometry(7, 6, 6.4).translate(0, 2, 0), '#ffffff'], harita.duzDam ? [new THREE.BoxGeometry(7.6, .7, 7).translate(0, 5.3, 0), '#8f6f4a'] : [cati.translate(0, 6.7, 0), '#1d1a1a'], [new THREE.BoxGeometry(.8, 2.4, .8).translate(1.6, 7.6, .8), '#6a4038']]);
+  const top = (r, x, y, z, k = .8) => new THREE.IcosahedronGeometry(r, 0).rotateY(x + y).scale(1, k, 1).translate(x, y, z), dal = a => new THREE.ConeGeometry(.75, 5.2, 3, 1, true).scale(1, 1, .3).rotateZ(-1.95).translate(2.3, 8.4, 0).rotateY(a);
+  const agacG = harita.agacT === 'palmiye' ? birlestir([...[0, 1, 2, 3, 4, 5, 6].map(i => [dal(i * TAU / 7), i % 2 ? '#ffffff' : '#c8d0b0']), [new THREE.CylinderGeometry(.24, .42, 9.4, 5, 1, true).translate(0, 4.4, 0), '#e8b98a']]) : harita.agacT === 'yaprak' ? birlestir([[top(3.5, 0, 6.6, 0), '#ffffff'], [top(2.7, 1.4, 4.9, .8), '#dcd4cc'], [new THREE.CylinderGeometry(.35, .5, 4.4, 5, 1, true).translate(0, 1.6, 0), '#59402a']]) : birlestir([[new THREE.ConeGeometry(2.5, 6, 7, 1, true).translate(0, 4, 0), '#ffffff'], [new THREE.ConeGeometry(1.8, 5, 7, 1, true).translate(0, 7, 0), '#ffffff'], [new THREE.ConeGeometry(1.0, 4, 7, 1, true).translate(0, 9.6, 0), '#ffffff'], [new THREE.CylinderGeometry(.3, .4, 2.4, 5, 1, true).translate(0, .6, 0), '#59402a']]);
   // iki yükseklik: kademe 0'da koni dünyasına, sonra gerçek araziye otur
   const ek = pencere => ({ key: pencere ? 'ev' : 'agac', uniforms: {}, vHead: 'attribute vec2 aY;uniform float uEro;varying vec3 vL;', vert: 'transformed.y+=mix(aY.x,aY.y,uEro);vL=position;', fHead: 'varying vec3 vL;',
     frag: pencere ? `vec2 pw=abs(fract(vec2(vL.x+vL.z,vL.y)*vec2(.42,.36)+.2)-.5);float pn=step(pw.x,.2)*step(pw.y,.22)*step(vL.y,4.6)*step(.4,vL.y);float yk=step(.45,fract(sin(dot(floor(ksP.xz*.09),vec2(12.99,78.23)))*43758.5));outgoingLight=mix(outgoingLight,mix(vec3(.03,.04,.05),vec3(5.,2.4,.8),yk*uAtmo),pn*uPbr);` : '' });
   const evM = uyarla(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .75, envMapIntensity: .8 }), ek(true)), agM = uyarla(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .95, side: THREE.DoubleSide, envMapIntensity: .55 }), ek(false));
-  const renk = ['#b5271f', '#c9372a', '#e0a92c', '#e9e4d6', '#d8d2c4', '#2f5d8a', '#a53a22', '#8f1f1b'];
+  const renk = harita.evR || ['#b5271f', '#c9372a', '#e0a92c', '#e9e4d6', '#d8d2c4', '#2f5d8a', '#a53a22', '#8f1f1b'];
   const koy = [[], [], []].map(() => Array.from({ length: DIL }, () => [])), M = new THREE.Matrix4(), Qt = new THREE.Quaternion(), Y = new V3(0, 1, 0);
   const kiyi = (z, s) => { const c = merkez(z); for (let d = 150; d < 900; d += 5) if (H(c + s * d, z) > 2) return c + s * d; return null; };
   const ekle = (tip, x, z, y0, y1, olcek, rot, col) => { const d = Math.floor(z / L * DIL) % DIL; koy[tip][d].push({ x, z, y0, y1, olcek, rot, col }); };
@@ -301,7 +303,7 @@ export function cevreKur(scene, dusuk) {
     const grup = Math.sin(z / L * TAU * 9 + s * 2) + Math.sin(z / L * TAU * 23) * .6; if (grup < -.1) continue;
     for (let k = 0; k < 4; k++) { if (R() < 1 - .7 * harita.ev) continue; const x = kx + s * (10 + k * 19 + R() * 9), zz = z + R() * 9, y = H(x, zz); if (y < 1.6 || y > 40) continue; ekle(0, x, zz, HK(x, zz) - y, 0, .85 + R() * .65, Math.round(R() * 2) * Math.PI / 2 + (R() - .5) * .4, renk[R() * renk.length | 0]); koy[0][Math.floor(zz / L * DIL) % DIL].at(-1).yy = y - .4; evS++; } }
   // ağaçlar
-  const AG = sehir.var ? 0 : (dusuk ? 9000 : 30000) * harita.agac; for (let k = 0; k < AG; k++) { const z = R() * L, s = R() < .5 ? -1 : 1, x = merkez(z) + s * (220 + Math.pow(R(), 1.5) * 1100), y = H(x, z); if (y < 4 || y > 330) continue; const gx = H(x + 6, z) - H(x - 6, z), gz = H(x, z + 6) - H(x, z - 6); if (Math.hypot(gx, gz) / 12 > .82) continue; if (Math.sin(x * .013 + Math.sin(z * .011) * 2) + Math.sin(z * .017) < -.5) continue; const o = { x, z, y0: HK(x, z) - y, y1: 0, yy: y - .6, olcek: .8 + R() * 1.1, rot: R() * 6, col: harita.agacR[R() * harita.agacR.length | 0] }; koy[1][Math.floor(z / L * DIL) % DIL].push(o); }
+  const AG = sehir.var ? 0 : (dusuk ? 9000 : 30000) * harita.agac; for (let k = 0; k < AG; k++) { const z = R() * L, s = R() < .5 ? -1 : 1, x = merkez(z) + s * (220 + Math.pow(R(), 1.5) * 1100), y = H(x, z); if (y < 4 || y > (harita.agacY || 330)) continue; const gx = H(x + 6, z) - H(x - 6, z), gz = H(x, z + 6) - H(x, z - 6); if (Math.hypot(gx, gz) / 12 > .82) continue; if (Math.sin(x * .013 + Math.sin(z * .011) * 2) + Math.sin(z * .017) < -.5) continue; const o = { x, z, y0: HK(x, z) - y, y1: 0, yy: y - .6, olcek: .8 + R() * 1.1, rot: R() * 6, col: harita.agacR[R() * harita.agacR.length | 0] }; koy[1][Math.floor(z / L * DIL) % DIL].push(o); }
   const binaM = uyarla(new THREE.MeshStandardMaterial({ roughness: .82, envMapIntensity: .7 }), { key: 'bina', uniforms: {}, vHead: BINA_VH, vert: BINA_V, fHead: BINA_FH, frag: BINA_F }), binaG = [new THREE.BoxGeometry(1, 1, 1).translate(0, .5, 0), new THREE.CylinderGeometry(.5, .5, 1, 28).translate(0, .5, 0), new THREE.CylinderGeometry(.001, Math.SQRT1_2, 1, 4, 1, true).rotateY(Math.PI / 4).toNonIndexed().translate(0, .5, 0), new THREE.SphereGeometry(.5, 20, 8, 0, TAU, 0, Math.PI / 2).scale(1, 2, 1), new THREE.CylinderGeometry(.02, .5, 1, 8, 1, true).translate(0, .5, 0)]; binaG[2].computeVertexNormals();
   if (sehir.var) {
     const agEkle = (x, z) => { const y = H(x, z); if (y < 5) return; koy[1][Math.floor(mod(z, L) / L * DIL) % DIL].push({ x, z, y0: 0, y1: 0, yy: y - .6, olcek: .7 + R() * .6, rot: R() * 6, col: harita.agacR[R() * harita.agacR.length | 0] }); };
