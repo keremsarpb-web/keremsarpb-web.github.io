@@ -174,12 +174,12 @@ function maverick(u, yon) {
   if (!yon) { O.mvK = false; return; } if (O.mvK) return; if (!u.kob) kobraBas(); const k = u.kob; if (!k || k.mv || k.t > 1.5) return;
   O.mvK = true; k.mv = { t: 0, s: yon, a0: k.a, sag: new V3(1, 0, 0).applyQuaternion(k.h).multiplyScalar(yon) }; k.v1 = Math.max(100, k.v0 * .42);
 }
-// Savrulurken gelen füze: yolu jetin hemen yanından geçecek biçimde bükülür. Her seferinde ağır çekim ve yan kamera (online modda da).
+// Savrulurken gelen füze: yolu jetin hemen yanından geçecek biçimde bükülür. Maçta ilk seferinde ağır çekim ve yan kamera; online modda herkesin ekranında, yine maçta bir kez.
 function fuzeSiyir(u) {
   const m = u.kob?.mv; if (m?.f) for (const q of fuzeler) if (!q.bizden && q.h === u) q.h = null; if (!m || m.t > .6 || m.f) return; let f = null, en = 1300; for (const q of fuzeler) { if (q.bizden || q.h !== u || q.sn || q.bit) continue; const d = q.p.distanceTo(u.p); if (d < en) { en = d; f = q; } } if (!f) return;
   const r = f.p.clone().sub(u.p), n = r.clone().normalize(), o = m.sag.clone().multiplyScalar(-1); o.addScaledVector(n, -o.dot(n)); if (o.lengthSq() < .09) o.copy(YU).addScaledVector(n, -n.y); o.normalize(); m.f = f;
   for (const q of fuzeler) if (q !== f && !q.bizden && q.h === u) q.h = null; f.sn = { t: 0, T: Math.max(.4, 1.05 - m.t), r, n, o, uz: r.length() }; f.h = null;
-  if (!O.sin) { O.sinOldu = true; O.sin = f; O.uSin = null; O.sinA = 0; f.m.scale.setScalar(1.8); document.body.classList.add('sinema'); if (G) G.gec = false; if (mod_ === 'online') ag.yolla({ y: 'sin' }); }
+  if (!O.sin && !O.sinOldu) { O.sinOldu = true; O.sin = f; O.uSin = null; O.sinA = 0; f.m.scale.setScalar(1.8); document.body.classList.add('sinema'); if (G) G.gec = false; if (mod_ === 'online') ag.yolla({ y: 'sin' }); }
 }
 function fuzeGecis(f, dt) {
   const s = f.sn, u = oyuncu; s.t += dt; const k = s.t / s.T; gec2.copy(f.p); f.p.copy(u.p).addScaledVector(s.r, 1 - k).addScaledVector(s.o, 9 * smooth(0, .7, k)); f.p.y = Math.max(f.p.y, zemin(f.p.x, f.p.z) + 3); gec2.subVectors(f.p, gec2); if (gec2.lengthSq() > 1e-6) f.y.copy(gec2).normalize();
@@ -315,7 +315,7 @@ function agOlay(d) {
   if (d.y === 's' && sayi(d.d)) { const [x, y, z, yaw, pit, rol, v, guc, canli] = d.d, zz = z + Math.round((oyuncu.p.z - z) / L) * L; u.hp.set(x, y, zz); u.hy = yaw; u.hpit = pit; u.hr = rol; u.v = clamp(v, 0, 700); u.guc = clamp(guc, 0, 1.3); if (!u.gorunur || u.p.distanceTo(u.hp) > 350 || (canli && !u.canli)) { u.p.copy(u.hp); u.yaw = yaw; u.pit = pit; u.rol = rol; u.m.rotation.set(pit, yaw, rol); } u.canli = !!canli; u.gorunur = true; u.sonT = t; u.ates = d.d[9] > .5; }
   else if (d.y === 'vur' && String(d.h) === ag.id && t > O.korT) vurul(clamp(+d.n || 0, 0, 10), i);
   else if (d.y === 'fuze') { const h = String(d.h) === ag.id ? oyuncu : uzak.get(String(d.h)); if (h && u.gorunur) fuzeAt(u, h); }
-  else if (d.y === 'sin') { if (u.gorunur && u.canli && oyuncu.canli && !O.sin && !O.bitti) { O.uSin = { u, t: 0 }; document.body.classList.add('sinema'); if (G) G.gec = false; for (const q of fuzeler) if (q.h === u) q.m.scale.setScalar(1.8); } }
+  else if (d.y === 'sin') { if (u.gorunur && u.canli && oyuncu.canli && !O.sin && !O.sinOldu && !O.bitti) { O.sinOldu = true; O.uSin = { u, t: 0 }; document.body.classList.add('sinema'); if (G) G.gec = false; for (const q of fuzeler) if (q.h === u) q.m.scale.setScalar(1.8); } }
   else if (d.y === 'fisek') { for (let n = 0; n < 8; n++) fisek.push({ p: u.p.clone(), v: u.yon(new V3()).multiplyScalar(u.v * .7).add(gec.set((n % 2 ? 1 : -1) * (14 + n * 5), -10, 0)), t: 0 }); for (const f of fuzeler) if (f.h === u && Math.random() < .85) f.h = fisek.at(-1); }
   else if (d.y === 'oldu') { if (u.canli && u.gorunur) dagit(u, u.p.y < Math.max(0, yukseklik(u.p.x, u.p.z)) + 12 ? zeminNormal(u.p) : null); u.canli = false; if (O.kilit === u) O.kilit = null; skorIsle(i, d.k); }
   else if (d.y === 'k') uzakEkle(i, d.k);
