@@ -44,5 +44,13 @@ export const HARITA = {
     taban: .26, enYuksek: 640, cami: 1, pano: .25, merkezler: [{ z: 1700, s: -1, x: 720, r: 620 }, { z: 5400, s: 1, x: 760, r: 700 }, { z: 9700, s: -1, x: 740, r: 760 }],
     az: .36, el: 30 * RAD, gun: [6.4, 5.2, 3.7], ust: [.46, .56, .72], alt_: [.34, .28, .20], sis: [.82, .76, .66], pus: .6, gokT: [.98, 1, 1], gece: 0, bulut: .25,
     kaya: [[.36, .25, .15], [.66, .50, .32], [.58, .42, .25]], cim: [[.50, .37, .21], [.68, .52, .32]], cimE: .3, cimY: 1500, kar: [5000, 6000], derin: [.003, .060, .080], sig: [.04, .44, .42], oyun: [[.88, .74, .46], [.9, .85, .7]], agac: 1, agacR: ['#46702a', '#557f30', '#3a6126'], ev: 0 },
+  // Kuzey -z yönünde: Avrupa solda (s -1), Anadolu sağda (s 1). simge: [tür, z, yaka, kıyıdan uzaklık] · tepeler: [z, yaka, kıyıdan uzaklık, yarıçap, yükseklik]
+  istanbul: { ad: 'İstanbul', alt: 'Boğaz, Haliç, üç köprü, Ayasofya, Galata, Kız Kulesi', tur: 'sehir', tohum: 1453, merkez: dalga([[230, 1, .4], [130, 2, 1.9], [55, 3, .7]]), yari: z => 40 * Math.sin(3 * z / L * TAU + 1) + 430 * Math.exp(4.7 * (Math.cos((z - 10950) / L * TAU) - 1)), yari0: 280, kopru: [1200, 3700, 6300], damla: 0, tepe: .8, basla: 11200, koru: 13,
+    halic: { z: 8700, en: 125, boy: 1950 }, tepeler: [[9420, -1, 330, 420, 36], [8130, -1, 330, 330, 44], [6850, 1, 1150, 620, 120], [4000, -1, 210, 330, 46], [4750, -1, 1100, 700, 50], [2300, 1, 800, 700, 95], [2300, -1, 900, 800, 85]],
+    simge: [['ayasofya', 9290, -1, 250], ['sultanahmet', 9500, -1, 260], ['topkapi', 9130, -1, 95], ['galata', 8130, -1, 330], ['galatakopru', 8700, -1, 0], ['kiz', 8780, 1, -105], ['dolmabahce', 7420, -1, 34], ['haydarpasa', 9700, 1, 40], ['ortakoy', 6480, -1, 26], ['camlicacami', 7090, 1, 1080], ['camlicakule', 6640, 1, 1200], ['rumeli', 3960, -1, 60], ['anadolu', 3860, 1, 40], ['beylerbeyi', 6130, 1, 30]],
+    bayrak: [[9010, -1, 60, 46], [6860, 1, 1120, 80], [3990, -1, 190, 46], [8780, 1, -88, 22]],
+    taban: .17, enYuksek: 270, cami: 1, pano: .1, merkezler: [{ z: 4900, s: -1, x: 1250, r: 560 }, { z: 8300, s: 1, x: 1500, r: 480 }],
+    az: 1.95, el: 25 * RAD, gun: [7.2, 4.3, 2.15], ust: [.36, .44, .60], alt_: [.20, .16, .13], sis: [.78, .62, .52], pus: .62, gokT: [1, 1, 1], gece: 0, bulut: .85,
+    kaya: [[.115, .098, .085], [.40, .335, .27], [.33, .22, .15]], cim: [[.040, .078, .022], [.105, .130, .045]], cimE: .25, cimY: 900, kar: [5000, 6000], derin: [.004, .032, .052], sig: [.03, .24, .28], oyun: [[.30, .62, .28], [.7, .7, .68]], agac: 1, agacR: ['#27451d', '#1f3b1b', '#34501f', '#2b4a2a', '#a2467c'], agacT: 'yaprak', ev: 0 },
 };
 export const HARITALAR = Object.keys(HARITA);

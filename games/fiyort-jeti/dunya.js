@@ -1,7 +1,7 @@
 // Dünya: arazi, deniz, gökyüzü, köyler, köprüler. Her malzeme 0-6 grafik kademesini U içindeki sayılarla yumuşak geçişle uygular.
 import * as THREE from 'three';
 import { HARITA } from './haritalar.js';
-import { sehir, sehirUret, sehirIsle, binaUst, binaYuz, ZEMIN, BINA_VH, BINA_V, BINA_FH, BINA_F, AX, AZ } from './sehir.js';
+import { sehir, sehirUret, sehirIsle, binaUst, binaYuz, ZEMIN, BINA_VH, BINA_V, BINA_FH, BINA_F, AX, AZ, bayrakCiz } from './sehir.js';
 export const NX = 1024, NZ = 2048, C = 6, W = NX * C, L = NZ * C;
 const TAU = Math.PI * 2, V3 = THREE.Vector3;
 export const clamp = (x, a, b) => Math.min(b, Math.max(a, x));
@@ -307,7 +307,7 @@ export function cevreKur(scene, dusuk) {
   const binaM = uyarla(new THREE.MeshStandardMaterial({ roughness: .82, envMapIntensity: .7 }), { key: 'bina', uniforms: {}, vHead: BINA_VH, vert: BINA_V, fHead: BINA_FH, frag: BINA_F }), binaG = [new THREE.BoxGeometry(1, 1, 1).translate(0, .5, 0), new THREE.CylinderGeometry(.5, .5, 1, 28).translate(0, .5, 0), new THREE.CylinderGeometry(.001, Math.SQRT1_2, 1, 4, 1, true).rotateY(Math.PI / 4).toNonIndexed().translate(0, .5, 0), new THREE.SphereGeometry(.5, 20, 8, 0, TAU, 0, Math.PI / 2).scale(1, 2, 1), new THREE.CylinderGeometry(.02, .5, 1, 8, 1, true).translate(0, .5, 0)]; binaG[2].computeVertexNormals();
   if (sehir.var) {
     const agEkle = (x, z) => { const y = H(x, z); if (y < 5) return; koy[1][Math.floor(mod(z, L) / L * DIL) % DIL].push({ x, z, y0: 0, y1: 0, yy: y - .6, olcek: .7 + R() * .6, rot: R() * 6, col: harita.agacR[R() * harita.agacR.length | 0] }); };
-    for (const [x, z, w, d] of sehir.park) for (let k = 0; k < (dusuk ? 10 : 34); k++) agEkle(x + (R() - .5) * w, z + (R() - .5) * d);
+    for (const [x, z, w, d] of sehir.park) for (let k = 0; k < (dusuk ? harita.koru ? 5 : 10 : harita.koru || 34); k++) agEkle(x + (R() - .5) * w, z + (R() - .5) * d);
     if (!dusuk) for (let j = 0; j < AZ; j++) for (let i = -28; i <= 28; i += 4) for (const s of [-1, 1]) for (let k = 24; k < 80; k += 24) if (sehir.tip[j * AX + i + 32] && sehir.tip[j * AX + i + 31] && Math.abs(i * 96 - merkez(j * 96)) < 1100) agEkle(i * 96 + s * 21, j * 96 + k);
     const gr = Array.from({ length: DIL }, () => [[], [], [], [], []]); for (const k of sehir.kutu) gr[Math.floor(k[3] / L * DIL) % DIL][k[0]].push(k);
     for (let d = 0; d < DIL; d++) gr[d].forEach((l, b) => { if (!l.length) return; const oz = (d + .5) * L / DIL, g = binaG[b].clone(), S = new Float32Array(l.length * 4), im = new THREE.InstancedMesh(g, binaM, l.length), kl = new THREE.Color(); l.forEach((k, i) => { im.setMatrixAt(i, M.compose(new V3(k[1], k[2], k[3] - oz), Qt.identity(), new V3(k[4], k[5], k[6]))); im.setColorAt(i, kl.set(k[7])); S.set([k[8], k[9], H(k[1], k[3]), b === 1 ? 1 : 0], i * 4); }); g.setAttribute('aS', new THREE.InstancedBufferAttribute(S, 4)); im.computeBoundingSphere(); im.userData.z = oz; im.userData.tip = 2; scene.add(im); parcalar.push(im); });
@@ -318,7 +318,7 @@ export function cevreKur(scene, dusuk) {
     im.computeBoundingSphere(); im.boundingSphere.radius += 500; im.userData.z = oz; im.userData.tip = tip; scene.add(im); parcalar.push(im);
   }
   // asma köprüler: videodaki gibi kızıl çelik
-  const celik = uyarla(new THREE.MeshStandardMaterial({ color: '#7d2a1c', roughness: .55, metalness: .25 }));
+  let direk = null; const celik = uyarla(new THREE.MeshStandardMaterial({ color: '#7d2a1c', roughness: .55, metalness: .25 }));
   for (const bz of KOPRU) {
     const g = [], c = merkez(bz), kut = (x, y, z, a, b, d) => g.push([new THREE.BoxGeometry(a, b, d).translate(x, y, z), '#fff']);
     let sol = -200, sag = 200; while (H(c + sol, bz) < 66 && sol > -900) sol -= 6; while (H(c + sag, bz) < 66 && sag < 900) sag += 6; sol -= 25; sag += 25; if (sehir.var) { sol = -540; sag = 540; for (const s of [-1, 1]) { const q = new THREE.BoxGeometry(262, 1.6, 15); q.rotateZ(-s * Math.atan2(56, 256)); q.translate(s * (540 + 128), 36, 0); g.push([q, '#fff']); for (const [x, y] of [[360, 62], [450, 62], [540, 62], [600, 48], [660, 35], [720, 22]]) kut(s * x, y / 2 + 2, 0, 5, y, 10); } }
@@ -329,12 +329,18 @@ export function cevreKur(scene, dusuk) {
     for (const z of [-9.5, 9.5]) for (let x = sol; x < sag; x += 11) { const x2 = Math.min(sag, x + 11); cub(new V3(x, kablo(x), z), new V3(x2, kablo(x2), z), .75); if (kablo(x) > D + 3) cub(new V3(x, D, z), new V3(x, kablo(x), z), .17); }
     const m = new THREE.Mesh(birlestir(g), celik); m.position.x = c; m.userData.z = bz; m.userData.kopru = true; m.geometry.computeBoundingSphere(); scene.add(m); parcalar.push(m);
   }
+  // dalgalanan bayraklar
+  const byr = []; let byM = null, byT = null; if (harita.bayrak) {
+    byT = new THREE.CanvasTexture(bayrakCiz()); byT.colorSpace = THREE.SRGBColorSpace; byT.anisotropy = 8; byM = uyarla(new THREE.MeshStandardMaterial({ map: byT, side: THREE.DoubleSide, roughness: .75 }));
+    for (const [z, s, d, h] of harita.bayrak) { const c = merkez(z); let r = 60; while (r < 1100 && H(c + s * r, z) < 2) r += 3; const x = c + s * (r + d), y = Math.max(H(x, z), 2), G = h * .3, g = new THREE.PlaneGeometry(G * 1.5, G, 18, 6).translate(G * .75, 0, 0), m = new THREE.Mesh(g, byM), di = new THREE.Mesh(birlestir([[new THREE.CylinderGeometry(.28, .6, h, 8).translate(0, h / 2, 0), '#fff'], [new THREE.SphereGeometry(.9, 8, 6).translate(0, h, 0), '#fff']]), direk ||= uyarla(new THREE.MeshStandardMaterial({ color: '#d5d8da', roughness: .4, metalness: .6 })));
+      di.position.set(x, y, z); di.userData.z = z; m.position.y = h - G * .55; m.castShadow = true; di.add(m); scene.add(di); parcalar.push(di); byr.push([m, g.attributes.position.array.slice(), G]); } }
+  const bayrakSalla = () => { const t = U.uTime.value; for (const [m, p0, G] of byr) { if (!m.parent.visible) continue; const a = m.geometry.attributes.position, p = a.array; for (let i = 0; i < p.length; i += 3) { const u = p0[i] / (G * 1.5); p[i] = p0[i] * .95; p[i + 1] = p0[i + 1] - u * u * G * .10; p[i + 2] = Math.sin(u * 7 - t * 4.6 + p0[i + 1] / G) * u * G * .13; } a.needsUpdate = true; m.geometry.computeVertexNormals(); } };
   // oyuncak bulutlar (hacimli buluttan önce)
   const tb = new THREE.InstancedMesh(new THREE.IcosahedronGeometry(1, 1), uyarla(new THREE.MeshStandardMaterial({ color: '#fff', flatShading: true, roughness: 1 })), 180), bul = []; for (let i = 0; i < 45; i++) { const x = (R() - .5) * 4200, y = 620 + R() * 260, z = R() * L; for (let k = 0; k < 4; k++) bul.push([x + (k - 1.5) * 44, y + R() * 12, z + R() * 30, 34 + R() * 30]); }
   tb.frustumCulled = false; scene.add(tb);
   return { parcalar, tb, bul, evS, evM, agM,
-    sil() { for (const p of [...parcalar, tb]) { scene.remove(p); p.geometry.dispose(); p.dispose?.(); } for (const m of [evM, agM, celik, binaM, tb.material]) m.dispose(); [evG, agacG, ...binaG].forEach(g => g.dispose()); },
-    guncelle(cam) { for (const p of parcalar) { p.position.z = p.userData.z + Math.round((cam.z - p.userData.z) / L) * L; if (p.userData.tip !== undefined) { const u = Math.abs(p.position.z - cam.z); p.visible = u < (p.userData.tip === 1 ? (sehir.var ? 1900 : 3600) : dusuk && p.userData.tip === 2 ? 4600 : 6300); } }
+    sil() { for (const p of [...parcalar, tb]) { scene.remove(p); p.geometry.dispose(); p.dispose?.(); } for (const m of [evM, agM, celik, binaM, tb.material]) m.dispose(); byr.forEach(([m]) => m.geometry.dispose()); byT?.dispose(); byM?.dispose(); direk?.dispose(); [evG, agacG, ...binaG].forEach(g => g.dispose()); },
+    guncelle(cam) { bayrakSalla(); for (const p of parcalar) { p.position.z = p.userData.z + Math.round((cam.z - p.userData.z) / L) * L; if (p.userData.tip !== undefined) { const u = Math.abs(p.position.z - cam.z); p.visible = u < (p.userData.tip === 1 ? (sehir.var ? 1900 : 3600) : dusuk && p.userData.tip === 2 ? 4600 : 6300); } }
       const s = Math.max(0, 1 - U.uCloud.value * 1.4); tb.visible = s > .01; if (tb.visible) { bul.forEach((b, i) => tb.setMatrixAt(i, M.compose(new V3(b[0], b[1], b[2] + Math.round((cam.z - b[2]) / L) * L), Qt.identity(), new V3(b[3] * 1.5 * s, b[3] * .55 * s, b[3] * s)))); tb.instanceMatrix.needsUpdate = true; } } };
 }
 export function kopruCarp(p) { for (const bz of KOPRU) { const dz = Math.abs(mod(p.z - bz + L / 2, L) - L / 2), x = p.x - merkez(bz); if (sehir.var && Math.abs(x) > 540) { if (dz < 9 && Math.abs(x) < 800 && Math.abs(p.y - 64 + (Math.abs(x) - 540) * .219) < 3) return true; continue; } if (dz < 12 && p.y > 57 && p.y < 68) return true; if (dz < 14 && p.y < 212 && Math.abs(Math.abs(x) - 172) < 7) return true; } return false; }

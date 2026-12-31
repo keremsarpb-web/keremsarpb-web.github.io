@@ -8,14 +8,60 @@ const rng = s => () => { s = (s + 0x6D2B79F5) | 0; let t = Math.imul(s ^ (s >>> 
 export const sehir = { var: false, kutu: [], hucre: null, tip: null, park: [] };
 const RENK = { tas: ['#b9ab95', '#a39a8c', '#c8bda8', '#8f857a', '#9b8a76'], cam: ['#3c4a55', '#2f3e4b', '#46525a', '#39454a', '#504a44'], ev: ['#c9b79c', '#b98f72', '#d6cbb8', '#a8735a', '#cbb58d', '#b7b2a8', '#9f5f4a', '#d9d2c4'], serit: ['#8d9298', '#a7a59f', '#6f7780', '#b8b3a8'] };
 
+// ---------------------------------------------------------------- simge yapılar
+const TAS = '#cfc7b6', KURSUN = '#66747c', KIREMIT = '#8d4028', BEYAZ = '#e6e0d2';
+const EN = { ayasofya: [48, 48], sultanahmet: [48, 62], topkapi: [60, 80], galata: [16, 16], galatakopru: [0, 0], kiz: [0, 0], dolmabahce: [30, 145], haydarpasa: [34, 60], ortakoy: [22, 22], camlicacami: [75, 80], camlicakule: [24, 24], rumeli: [0, 0], anadolu: [0, 0], beylerbeyi: [20, 42] };
+const BOY = { ayasofya: 1.4, sultanahmet: 1.35, galata: 1.5, kiz: 1.4, ortakoy: 1.4, haydarpasa: 1.15 };
+function simgeYeri(h, H, merkez) { return (h.simge || []).map(([tur, z, s, d]) => { const c = merkez(z); let r = 60; const zk = tur === 'galatakopru' ? z + 300 : z; while (r < 1100 && H(c + s * r, zk) < 2) r += 3; const x = c + s * (r + d), [a, b] = EN[tur].map(q => q * (BOY[tur] || 1)); let mn = 1e9, mx = -1e9; for (let i = -2; i <= 2; i++) for (let j = -2; j <= 2; j++) { const y = H(x + i * a / 2, z + j * b / 2); mn = Math.min(mn, y); mx = Math.max(mx, y); } return { tur, x, z, s, a, b, mn, mx, kiyi: c + s * r }; }); }
+function simgeKur(o, S, H) {
+  const { x: X, z: Z, s, tur } = o, Y = tur === 'kiz' ? 0 : Math.max(o.mn, o.mx - 3), F = BOY[tur] || 1;
+  const k = (bicim, dx, y, dz, w, yuk, dp, renk, stil = 3, kati = true) => {
+    dx *= F; dz *= F; w *= F; dp *= F; yuk *= F; y = Y + (y - Y) * F; const px = X + dx, pz = Z + dz; S.kutu.push([bicim, px, y, pz, w, yuk, dp, renk, stil, .37]); if (!kati) return; const e = { x: px, z: pz, a: w / 2, b: dp / 2, ust: y + yuk, yuvar: bicim === 1 || bicim === 3 };
+    for (let j = Math.floor((pz - e.b) / ADA); j <= Math.floor((pz + e.b) / ADA); j++) for (let i = Math.floor((px - e.a) / ADA); i <= Math.floor((px + e.a) / ADA); i++) { const n = mod(j, AZ) * AX + i + AX / 2; (S.hucre[n] ||= []).push(e); } };
+  const zemin = renk => k(0, 0, Y - (Y - o.mn + 4) / F, 0, o.a * 2 / F, (Y - o.mn + 5) / F, o.b * 2 / F, renk || '#a89f8e');
+  const minare = (dx, dz, y, h, w = 3.6, renk = TAS) => { k(1, dx, y, dz, w * 1.5, h * .16, w * 1.5, renk); k(1, dx, y, dz, w, h, w, renk); for (const q of [.55, .76]) k(1, dx, y + h * q, dz, w * 1.6, 1.5, w * 1.6, BEYAZ, 3, false); k(4, dx, y + h, dz, w * 1.15, h * .2, w * 1.15, KURSUN, 3, false); };
+  const kubbe = (dx, y, dz, w, h) => { k(1, dx, y, dz, w * 1.03, 3, w * 1.03, TAS, 0); k(3, dx, y + 3, dz, w, h, w, KURSUN); k(4, dx, y + 3 + h, dz, 1, 5, 1, '#d8b45a', 3, false); };
+  if (tur === 'ayasofya') {
+    zemin(); const d = '#b8795c', d2 = '#c79274'; k(0, 0, Y, 0, 66, 24, 70, d, 0); k(0, 0, Y + 24, 0, 46, 13, 46, d2, 0); for (const a of [-1, 1]) { for (const b of [-1, 1]) { k(0, a * 28, Y, b * 15, 13, 34, 9, d); k(2, a * 28, Y + 34, b * 15, 13, 5, 9, KURSUN, 3, false); } k(3, 0, Y + 22, a * 24, 37, 15, 37, KURSUN); k(3, a * 14, Y + 20, 32, 15, 7, 15, KURSUN, 3, false); }
+    kubbe(0, Y + 36, 0, 36, 15); for (const [a, b, r] of [[1, 1, '#a9593f'], [-1, 1, TAS], [1, -1, TAS], [-1, -1, TAS]]) minare(a * 39, b * 40, Y, 62, 4.6, r);
+  } else if (tur === 'sultanahmet' || tur === 'camlicacami') {
+    const b = tur === 'camlicacami' ? 1.35 : 1, t = tur === 'camlicacami' ? BEYAZ : TAS, m = (b > 1 ? 86 : 64); zemin(); k(0, 0, Y, -12 * b, 60 * b, 20 * b, 60 * b, t, 0); k(0, 0, Y + 20 * b, -12 * b, 38 * b, 8 * b, 38 * b, t); for (const [a, c] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) k(3, a * 17 * b, Y + 19 * b, (c * 17 - 12) * b, 25 * b, 12 * b, 25 * b, KURSUN); for (const a of [-1, 1]) for (const c of [-1, 1]) { k(3, a * 23 * b, Y + 19.5 * b, (c * 23 - 12) * b, 11 * b, 6.5 * b, 11 * b, KURSUN, 3, false); minare(a * 33 * b, (c * 33 - 12) * b, Y, m, 4 * b, t); }
+    kubbe(0, Y + 27 * b, -12 * b, 27 * b, 13 * b); for (const a of [-1, 1]) { k(0, a * 28 * b, Y, 37 * b, 5 * b, 9 * b, 36 * b, t, 0); for (let i = 0; i < 5; i++) k(3, a * 28 * b, Y + 9 * b, (23 + i * 7) * b, 6 * b, 3.5 * b, 6 * b, KURSUN, 3, false); minare(a * 31 * b, 56 * b, Y, m * .88, 3.8 * b, t); } k(0, 0, Y, 54 * b, 60 * b, 9 * b, 5 * b, t, 0);
+  } else if (tur === 'topkapi') {
+    zemin('#7f8a5c'); for (const [a, c, w, d2, h] of [[-32, -40, 34, 30, 11], [30, -44, 44, 22, 10], [34, 0, 24, 48, 12], [-34, 8, 26, 40, 11], [0, 52, 84, 16, 13], [4, -14, 22, 20, 10]]) { k(0, a, Y, c, w, h, d2, BEYAZ, 2); k(2, a, Y + h, c, w * 1.08, 5, d2 * 1.08, KURSUN, 3, false); } k(0, -14, Y, 26, 11, 34, 11, BEYAZ, 0); k(4, -14, Y + 34, 26, 11, 17, 11, KURSUN, 3, false); for (const a of [-20, 20]) { k(1, a, Y, 61, 9, 20, 9, TAS); k(4, a, Y + 20, 61, 10, 12, 10, KURSUN, 3, false); }
+  } else if (tur === 'galata') {
+    zemin(); const t = '#b3a48c'; k(1, 0, Y, 0, 23, 9, 23, t); k(1, 0, Y, 0, 20, 52, 20, t, 0); k(1, 0, Y + 41, 0, 22, 1.4, 22, TAS, 3, false); k(1, 0, Y + 52, 0, 24, 2, 24, TAS); k(1, 0, Y + 54, 0, 17, 6, 17, t, 0); k(4, 0, Y + 60, 0, 22, 22, 22, '#5b6b78'); k(4, 0, Y + 81, 0, 1.2, 7, 1.2, '#d8b45a', 3, false);
+  } else if (tur === 'galatakopru') { // Haliç'in ağzında alçak köprü
+    const x0 = -70, kz = q => { let a = 0; while (a < 260 && H(X + x0, Z + q * a) < 3) a += 3; return a + 14; }, a = kz(-1), b = kz(1); k(0, x0, 6, (b - a) / 2, 20, 2.6, a + b, '#8b8d8c'); for (const q of [-9.4, 9.4]) k(0, x0 + q, 8.6, (b - a) / 2, .7, 1.4, a + b, '#cfd2d0', 3, false); for (let q = -a + 20; q < b - 10; q += 24) k(0, x0, -8, q, 13, 14, 4, '#77756f', 3, false); for (const q of [-13, 13]) for (const c of [-10, 10]) { k(0, x0 + c, 6, q + (b - a) / 2, 4, 13, 4, '#5f7f8c'); k(4, x0 + c, 19, q + (b - a) / 2, 5, 5, 5, KURSUN, 3, false); }
+  } else if (tur === 'kiz') {
+    k(1, 0, -12, 0, 50, 15.5, 50, '#8c8474'); k(0, 0, 2, 0, 34, 4, 28, '#b9b09c'); k(0, 5, 6, 0, 19, 9, 17, BEYAZ, 2); k(2, 5, 15, 0, 21, 4.5, 19, KIREMIT, 3, false); k(0, -8, 6, 0, 10, 21, 10, BEYAZ, 0); k(0, -8, 23, 0, 12.6, 1.2, 12.6, TAS, 3, false); k(1, -8, 27, 0, 7.6, 6, 7.6, BEYAZ, 0); k(3, -8, 33, 0, 8.6, 5, 8.6, KURSUN); k(4, -8, 38, 0, 1.4, 11, 1.4, '#cfd2d0', 3, false);
+  } else if (tur === 'dolmabahce' || tur === 'beylerbeyi') {
+    const b = tur === 'beylerbeyi'; zemin(BEYAZ); const w = b ? 24 : 32, l = b ? 68 : 118; k(0, 0, Y, 0, w, 15, b ? l : l * 2, BEYAZ, 2); k(0, 0, Y + 15, 0, w * 1.04, 1.4, (b ? l : l * 2) * 1.01, TAS, 3, false); k(0, 0, Y, 0, w * 1.3, 25, b ? 24 : 46, BEYAZ, 0); k(2, 0, Y + 25, 0, w * 1.32, 7, b ? 25 : 48, KURSUN, 3, false); if (!b) for (const a of [-1, 1]) { k(0, 0, Y, a * 98, w * 1.2, 19, 26, BEYAZ, 0); k(2, 0, Y + 19, a * 98, w * 1.22, 5, 27, KURSUN, 3, false); k(0, 0, Y, a * 134, 9, 25, 9, BEYAZ, 0); k(4, 0, Y + 25, a * 134, 8, 8, 8, KURSUN, 3, false); }
+  } else if (tur === 'haydarpasa') {
+    zemin(); const t = '#c0a57e'; k(0, 0, Y, 0, 30, 26, 96, t, 2); k(2, 0, Y + 26, 0, 32, 13, 98, '#6b4438', 3, false); for (const a of [-1, 1]) { k(1, -s * 14, Y, a * 46, 15, 36, 15, t, 0); k(4, -s * 14, Y + 36, a * 46, 17, 19, 17, '#55616a', 3, false); }
+  } else if (tur === 'ortakoy') {
+    zemin(TAS); k(0, 0, Y, 0, 22, 19, 22, '#ddd3bf', 0); k(0, 0, Y, s * 15, 26, 11, 13, '#ddd3bf', 2); for (const a of [-1, 1]) for (const c of [-1, 1]) k(0, a * 11, Y, c * 11, 3.4, 22, 3.4, BEYAZ); kubbe(0, Y + 18, 0, 20, 9.5); for (const a of [-1, 1]) minare(a * 14.5, 9, Y, 40, 2.8, BEYAZ);
+  } else if (tur === 'camlicakule') {
+    zemin(); k(1, 0, Y, 0, 38, 12, 38, '#3b4247', 1); for (let i = 0; i < 9; i++) k(1, 0, Y + 12 + i * 12, 0, 15 - i * .55, 12.1, 15 - i * .55, '#c7ccce'); for (let i = 0; i < 9; i++) { const w = 17 + 19 * Math.sin((i + 1) / 10 * Math.PI); k(1, 0, Y + 78 + i * 7, 0, w, 7.1, w, i % 2 ? '#39454c' : '#56646c', 1); } k(4, 0, Y + 141, 0, 9, 74, 9, '#d6d9da'); k(3, 0, Y + 214, 0, 2.6, 2.6, 2.6, '#ff2010', 5, false);
+  } else if (tur === 'rumeli' || tur === 'anadolu') { // surlar yamaca basamak basamak oturur
+    const t = '#a4977f', ku = tur === 'rumeli' ? [[0, -62, 23, 34], [0, 66, 23, 32], [s * 118, -30, 25, 34], [s * 96, 62, 11, 20], [s * 60, -74, 11, 20], [-s * 8, 4, 13, 24]] : [[0, -22, 14, 20], [0, 24, 14, 20], [s * 40, 0, 17, 25]], sira = tur === 'rumeli' ? [0, 5, 1, 3, 2, 4, 0] : [0, 1, 2, 0], y0 = (a, b) => Math.max(1, H(X + a, Z + b));
+    for (const [a, b, w, h] of ku) { const y = y0(a, b); k(1, a, y - 10, b, w, h + 10, w, t, 3); k(1, a, y + h, b, w * 1.1, 2.4, w * 1.1, '#8d816b', 3); }
+    for (let i = 0; i + 1 < sira.length; i++) { const A = ku[sira[i]], B = ku[sira[i + 1]], n = Math.ceil(Math.hypot(B[0] - A[0], B[1] - A[1]) / 7); for (let j = 1; j < n; j++) { const a = A[0] + (B[0] - A[0]) * j / n, b = A[1] + (B[1] - A[1]) * j / n, y = y0(a, b); k(0, a, y - 8, b, 7.4, 20 + (j % 2) * 1.6, 7.4, t); } }
+  }
+}
+// Türk bayrağı: resmî ölçülerle (en G, boy 1,5 G)
+export function bayrakCiz(G = 512) { const c = document.createElement('canvas'); c.width = G * 1.5; c.height = G; const x = c.getContext('2d'), d = (a, r, f) => { x.fillStyle = f; x.beginPath(); x.arc(a * G, G / 2, r * G, 0, 7); x.fill(); }; x.fillStyle = '#e30a17'; x.fillRect(0, 0, c.width, G); d(.5, .25, '#fff'); d(.5625, .2, '#e30a17'); x.fillStyle = '#fff'; x.beginPath(); for (let i = 0; i < 10; i++) { const a = Math.PI + i * Math.PI / 5, r = (i % 2 ? .125 * .381966 : .125) * G; x.lineTo((.3625 + 1 / 3 + .125) * G + Math.cos(a) * r, G / 2 + Math.sin(a) * r); } x.fill(); return c; }
+
 export function sehirUret(h, H, merkez, kopruler, L) {
   const s = sehir; s.kutu = []; s.park = []; s.var = h.tur === 'sehir'; s.hucre = null; s.tip = new Uint8Array(AX * AZ); if (!s.var) return s;
-  s.hucre = Array.from({ length: AX * AZ }, () => null); const R = rng(4100 + h.tohum), sec = a => a[R() * a.length | 0];
+  s.hucre = Array.from({ length: AX * AZ }, () => null); const R = rng(4100 + h.tohum), yerler = simgeYeri(h, H, merkez), dolu = new Set(), sec = a => a[R() * a.length | 0];
+  for (const o of yerler) { const a = Math.max(o.a, o.tur === 'rumeli' ? 140 : o.tur === 'anadolu' ? 50 : 0) + 8, b = Math.max(o.b, o.tur === 'rumeli' ? 85 : o.tur === 'anadolu' ? 34 : 0) + 8; if (!o.a && !/rumeli|anadolu/.test(o.tur)) continue; for (let j = Math.floor((o.z - b) / ADA); j <= Math.floor((o.z + b) / ADA); j++) for (let i = Math.floor((o.x - a) / ADA); i <= Math.floor((o.x + a) / ADA); i++) dolu.add(mod(j, AZ) * AX + i + AX / 2); }
   for (let j = 0; j < AZ; j++) for (let i = 1; i < AX - 1; i++) {
     const I = i - AX / 2, x0 = I * ADA, z0 = j * ADA, x = x0 + 48, z = z0 + 48, n = j * AX + i; let mn = 1e9, mx = -1e9;
     for (let a = -1; a <= 1; a++) for (let b = -1; b <= 1; b++) { const y = H(x + a * 44, z + b * 44); mn = Math.min(mn, y); mx = Math.max(mx, y); }
     if (mn < 4 || mx - mn > 26 || Math.abs(x) > 2750) continue;
     const d = Math.abs(x - merkez(z)); let m = h.taban * sik(2300, 500, d); for (const c of h.merkezler) { const dz = mod(z - c.z + L / 2, L) - L / 2, dx = x - (merkez(z) + c.s * c.x); m = Math.max(m, Math.exp(-(dx * dx + dz * dz) / (c.r * c.r))); }
+    if (dolu.has(n)) { s.tip[n] = 2; continue; }
     s.tip[n] = 1; if (kopruler.some(b => Math.abs(mod(z - b + L / 2, L) - L / 2) < 50) && d < 960) continue; // köprü yolu açık kalsın
     // geniş bulvarlar her dört sokakta bir
     const g = [x0 + (mod(I, 4) === 0 ? 25 : 12), x0 + ADA - (mod(I + 1, 4) === 0 ? 25 : 12), z0 + (mod(j, 4) === 0 ? 25 : 12), z0 + ADA - (mod(j + 1, 4) === 0 ? 25 : 12)];
@@ -23,6 +69,7 @@ export function sehirUret(h, H, merkez, kopruler, L) {
     const koy = (bicim, px, y, pz, w, yuk, dp, renk, stil, kati = true) => { const k = [bicim, px, y, pz, w, yuk, dp, renk, stil, R()]; s.kutu.push(k); if (kati) liste.push({ x: px, z: pz, a: w / 2, b: dp / 2, ust: y + yuk, yuvar: bicim === 1 || bicim === 3 }); };
     const cati = (px, y, pz, w, dp) => { for (let k = 0; k < 2; k++) koy(0, px + (R() - .5) * w * .5, y, pz + (R() - .5) * dp * .5, 4 + R() * 6, 2.5 + R() * 3, 4 + R() * 6, '#77756f', 3, false); };
     if (R() < (m > .8 ? .03 : .075)) { s.tip[n] = 2; s.park.push([cx, cz, W, D]); continue; }
+    if (h.simge && m < .5 && R() < .16 + .42 * sik(3400, 1700, z) * sik(300, 700, d)) { s.tip[n] = 2; s.park.push([cx, cz, W, D]); continue; } // korular
     if (h.cami && m < .45 && R() < .035) { // cami: ana kubbe, yarım kubbeler, dört minare
       s.tip[n] = 2; const t = '#c9c0ae', k = '#6d7c84'; koy(0, cx, Y, cz, 40, 18, 40, t, 0); koy(0, cx, Y + 18, cz, 28, 6, 28, t, 3); koy(3, cx, Y + 24, cz, 27, 13, 27, k, 3); koy(4, cx, Y + 37, cz, 1, 6, 1, '#d8b45a', 3, false);
       for (const [a, b] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) koy(3, cx + a * 13, Y + 17.5, cz + b * 13, 17, 8, 17, k, 3, false);
@@ -43,6 +90,7 @@ export function sehirUret(h, H, merkez, kopruler, L) {
     else for (const b of [-1, 1]) { const yk = 10 + R() * 14, dp = D * .34; koy(0, cx, Y, cz + b * (D / 2 - dp / 2), W, yk, dp, sec(RENK.ev), 2); }
     s.hucre[n] = liste.length ? liste : null;
   }
+  for (const o of yerler) simgeKur(o, s, H);
   return s;
 }
 // ışık haritası için: binaları arazinin üstüne işler

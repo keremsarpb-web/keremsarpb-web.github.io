@@ -35,7 +35,10 @@ for (let j = 0; j < NZ; j++) for (let i = 0; i < NX; i++) {
   const d = Math.abs(x + ((wx - x) * .8 + 150 * noise(x + side * 7000, z, 512, 300 + side)) * (1 - kopru * .85) - cx(z)) - half(z);
   let h;
   if (K.tur === 'sehir') { // düz kıyı ovası, rıhtım, gerideki alçak tepeler
-    const e = Math.abs(x - cx(z)) - half(z) + 14 * noise(x, z, 384, 21) * (1 - kopru), t = K.tepe * sm(700, 2300, e) * (55 + 85 * (.5 + .5 * noise(x, z, 1536, 22)));
+    let e = Math.abs(x - cx(z)) - half(z) + 14 * noise(x, z, 384, 21) * (1 - kopru), tp = 0; const zf = a => { let q = z - a; return q > L / 2 ? q - L : q < -L / 2 ? q + L : q; };
+    if (K.halic && x < cx(z)) { const w = -(x - cx(K.halic.z)) - half(K.halic.z); if (w > -200) { const zc = K.halic.z - 520 * sm(250, K.halic.boy, w); e = Math.min(e, Math.abs(zf(zc)) - K.halic.en * (1 - .5 * sm(0, K.halic.boy, w)) + 400 * sm(K.halic.boy - 120, K.halic.boy + 200, w)); } }
+    for (const [a, s, d, r, hh] of K.tepeler || []) { const q = Math.hypot(x - cx(a) - s * (half(a) + d), zf(a)) / r; if (q < 1.8) tp += hh * Math.exp(-q * q * 2.2) * sm(0, 130, e) * (1 - .85 * kopru); }
+    const t = tp + K.tepe * sm(700, 2300, e) * (55 + 85 * (.5 + .5 * noise(x, z, 1536, 22)));
     h = e < 0 ? -2.5 - 44 * (1 - Math.exp(e / 55)) : 7.5 + 1.1 * noise(x, z, 768, 23) + t; h += sm(2680, 3060, Math.abs(x)) * (150 + 130 * fbm(x, z, 768, 5, 24)); H[j * NX + i] = h; continue; }
   if (K.tur === 'col') { // nehir kıyısı, rüzgârla dizilmiş kumullar, uzakta masa tepeler
     const e = Math.abs(x - cx(z)) - half(z) + 22 * noise(x, z, 512, 21), q = wx * .8 + wz * .35; const sirt = 1 - Math.abs(noise(q, wz * .35, 384, 31)) * 1.5, kucuk = 1 - Math.abs(noise(q, wz * .5, 96, 32)) * 1.4;
