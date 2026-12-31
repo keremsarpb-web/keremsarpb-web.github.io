@@ -56,7 +56,7 @@ const guvenli = z => { const u = new V3(merkez(z), 60, z); return u; };
 
 // ---------------------------------------------------------------- oyun akışı
 function sifirla(kip) {
-  enkaz?.sil(); dusen.forEach(d => d.sil()); dusen = []; O.enk = null; O.sonT = 0; O.kobT = 0; O.mvK = false; sinemaBit(); O.sinOldu = false; Object.assign(oyuncu, { kob: null, hv: null, kum: null, duser: false, temT: 0 }); oyuncu.m.userData.onar(); kamO = null; nisQ = null; giris.x = giris.y = giris.d = 0;
+  enkaz?.sil(); dusen.forEach(d => d.sil()); dusen = []; O.enk = null; O.sonT = 0; O.kobT = 0; O.mvK = false; sinemaBit(); O.sinOldu = false; O.uSin = null; Object.assign(oyuncu, { kob: null, hv: null, kum: null, duser: false, temT: 0 }); oyuncu.m.userData.onar(); kamO = null; nisQ = null; giris.x = giris.y = giris.d = 0;
   dusman.forEach(d => d.sil()); fuzeler.forEach(f => sahne.remove(f.m)); dusman = []; fuzeler = []; fisek = []; mermi = []; const kp = oyuncu.oz; Object.assign(O, { puan: 0, can: kp.can, enCan: kp.can, enFuze: kp.fuze, dalga: 0, fuze: kp.fuze, fuzeT: 0, fisekN: 6, fisekT: 0, seri: 1, seriT: 0, vur: 0, kilit: null, kilitT: 0, bitti: false, bekle: 3 });
   const bz = kip === 'online' ? Math.random() * L : harita.basla ? harita.basla : harita.kopru[0] ? harita.kopru[0] - 450 : 2250; oyuncu.p.copy(guvenli(bz)); oyuncu.p.y = 55; if (kip !== 'online' && ag.acik) agCik(); oyuncu.yaw = yolYonu(oyuncu.p.z); oyuncu.pit = 0; oyuncu.rol = 0; oyuncu.v = pervaneli(oyuncu.tip) ? 223 * oyuncu.oz.hiz : 223; oyuncu.canli = true; oyuncu.can = 100; oyuncu.guc = .7; mod_ = kip; dur = false; durM = false; hasar = 0; giris.fx = giris.fy = 0; kamT = -1;
   O.oluT = 0; kol.forEach((k, i) => { k.canli = true; k.p.copy(oyuncu.p).add(gec.set(i ? 26 : -24, i ? 7 : -3, i ? -34 : 22)); k.yaw = oyuncu.yaw; k.pit = k.rol = 0; k.v = oyuncu.v; }); izSifir(); if (G) G.gec = false;
@@ -174,12 +174,12 @@ function maverick(u, yon) {
   if (!yon) { O.mvK = false; return; } if (O.mvK) return; if (!u.kob) kobraBas(); const k = u.kob; if (!k || k.mv || k.t > 1.5) return;
   O.mvK = true; k.mv = { t: 0, s: yon, a0: k.a, sag: new V3(1, 0, 0).applyQuaternion(k.h).multiplyScalar(yon) }; k.v1 = Math.max(100, k.v0 * .42);
 }
-// Savrulurken gelen füze: yolu jetin hemen yanından geçecek biçimde bükülür. Maçta ilk seferinde ağır çekim ve yan kamera.
+// Savrulurken gelen füze: yolu jetin hemen yanından geçecek biçimde bükülür. Her seferinde ağır çekim ve yan kamera (online modda da).
 function fuzeSiyir(u) {
   const m = u.kob?.mv; if (m?.f) for (const q of fuzeler) if (!q.bizden && q.h === u) q.h = null; if (!m || m.t > .6 || m.f) return; let f = null, en = 1300; for (const q of fuzeler) { if (q.bizden || q.h !== u || q.sn || q.bit) continue; const d = q.p.distanceTo(u.p); if (d < en) { en = d; f = q; } } if (!f) return;
   const r = f.p.clone().sub(u.p), n = r.clone().normalize(), o = m.sag.clone().multiplyScalar(-1); o.addScaledVector(n, -o.dot(n)); if (o.lengthSq() < .09) o.copy(YU).addScaledVector(n, -n.y); o.normalize(); m.f = f;
   for (const q of fuzeler) if (q !== f && !q.bizden && q.h === u) q.h = null; f.sn = { t: 0, T: Math.max(.4, 1.05 - m.t), r, n, o, uz: r.length() }; f.h = null;
-  if (mod_ !== 'online' && !O.sinOldu) { O.sinOldu = true; O.sin = f; O.sinA = 0; f.m.scale.setScalar(1.8); document.body.classList.add('sinema'); if (G) G.gec = false; }
+  if (!O.sin) { O.sinOldu = true; O.sin = f; O.uSin = null; O.sinA = 0; f.m.scale.setScalar(1.8); document.body.classList.add('sinema'); if (G) G.gec = false; if (mod_ === 'online') ag.yolla({ y: 'sin' }); }
 }
 function fuzeGecis(f, dt) {
   const s = f.sn, u = oyuncu; s.t += dt; const k = s.t / s.T; gec2.copy(f.p); f.p.copy(u.p).addScaledVector(s.r, 1 - k).addScaledVector(s.o, 9 * smooth(0, .7, k)); f.p.y = Math.max(f.p.y, zemin(f.p.x, f.p.z) + 3); gec2.subVectors(f.p, gec2); if (gec2.lengthSq() > 1e-6) f.y.copy(gec2).normalize();
@@ -188,7 +188,7 @@ function fuzeGecis(f, dt) {
 }
 function sinemaBit() { if (O.sin) O.sin.m.scale.setScalar(1); O.sin = null; document.body.classList.remove('sinema'); if (G) G.gec = false; }
 // ağır çekim: füze ekranda hep aynı ağırlıkta geçsin diye oyun hızı uzaklığa göre ayarlanır
-function yavaslik() { const f = O.sin; if (!f?.sn) return 1; const s = f.sn, d = Math.abs(1 - s.t / s.T) * s.uz; return Math.min(1, (30 + 620 * smooth(14, 230, d)) / (s.uz / s.T)); }
+function yavaslik() { const f = O.sin; if (!f?.sn) { if (O.uSin) { const t = O.uSin.t; return 1 - .86 * smooth(0, .3, t) * (1 - smooth(1.9, 2.6, t)); } return 1; } const s = f.sn, d = Math.abs(1 - s.t / s.T) * s.uz; return Math.min(1, Math.max(mod_ === 'online' ? .12 : 0, (30 + 620 * smooth(14, 230, d)) / (s.uz / s.T))); }
 function kobraUcus(u, dt) {
   const k = u.kob; k.t += dt; k.q.slerp(k.h, 1 - Math.exp(-dt * 3)); const m = k.mv; if (m) m.t += dt; const a = m ? (m.a0 + (1.35 - m.a0) * smooth(0, .55, m.t)) * (1 - smooth(1.45, 2.2, m.t)) : kobEgri(k.t), da = (a - k.a) / dt; k.a = a;
   const q = u.m.quaternion.copy(k.q); if (m) q.multiply(gq.setFromAxisAngle(YU, -m.s * TAU * smooth(.08, 2, m.t))); q.multiply(gq.setFromAxisAngle(gec.set(1, 0, 0), a)); u.yaw = u.m.rotation.y; u.pit = u.m.rotation.x; u.rol = u.m.rotation.z;
@@ -262,8 +262,11 @@ function kamHedef(u, o) { if (u.kob && u.canli) return o.copy(u.kob.q); gec.copy
 function kamera(dt) {
   const u = oyuncu, oto = mod_ === 'menu' || mod_ === 'izle'; let fov = 58 + (u.v - 223) * .085; const y = u.yon(new V3()), dik = kam.aspect < 1; if (kamT < 0) { kamP.copy(u.p).addScaledVector(y, -20); kamT = 0; sinT = 0; kamQ.setFromRotationMatrix(bak.lookAt(kamP, u.p, gec.set(0, 1, 0))); }
   let yakin = 34;
+  if (O.uSin && ((O.uSin.t += dt) > 2.6 || !O.uSin.u.canli || !O.uSin.u.gorunur || O.sin || !u.canli)) { for (const q of fuzeler) if (q.h === O.uSin.u) q.m.scale.setScalar(1); O.uSin = null; if (!O.sin) document.body.classList.remove('sinema'); }
   if (oto && ((sinT -= dt) < 0)) { sinK = 5; sinT = 1e9; if (mod_ === 'izle') sinK = 0; kamT = 0; G.gec = false; }
   if (oto && sinK) { kamT += dt; const s = Math.sin(kamT * .25), y2 = new V3(y.x, 0, y.z).normalize(), sag = new V3(-y2.z, 0, y2.x); const [a, b, c, f] = [[0], [17 + s * 4, 3.5, 9, 50], [-13, -1.2 + s * 2, 21 - kamT, 55], [9 - Math.min(kamT, 14) * 1.2, 5.5, -17, 48], [-24, 7, 26, 46], [Math.sin(kamT * .16 + 2.3) * 21, 4.5 + Math.sin(kamT * .21) * 3, Math.cos(kamT * .16 + 2.3) * 21, 46]][sinK]; kamP.copy(u.p).addScaledVector(sag, a).addScaledVector(y2, -c); kamP.y += b; kamP.y = Math.max(kamP.y, 2.2, zemin(kamP.x, kamP.z) + 4); kam.position.copy(kamP); bak.lookAt(kamP, gec.copy(u.p).addScaledVector(y, sinK === 5 ? 0 : 9).add(gec2.set(0, sinK === 5 ? .3 : 1.4, 0)), gec2.set(Math.sin(u.rol) * -.18, 1, 0)); kam.quaternion.setFromRotationMatrix(bak); fov = f; yakin = 45; }
+  else if (O.uSin) { // online: başka bir oyuncu füzeden savruluyor, herkes onun yanından ağır çekimde izler
+    const r = O.uSin.u, t = O.uSin.t, sg = gec2.set(1, 0, 0).applyQuaternion(r.m.quaternion), ys = r.yon(new V3()); kamP.copy(r.p).addScaledVector(sg, 22).addScaledVector(ys, -16 + t * 7); kamP.y += 3; kamP.y = Math.max(kamP.y, 2.5, zemin(kamP.x, kamP.z) + 3); kam.position.copy(kamP); bak.lookAt(kamP, gec.copy(r.p).addScaledVector(ys, 4), YU); kam.quaternion.setFromRotationMatrix(bak); fov = 52; kam.fov = 52; yakin = 40; }
   else if (O.sin?.sn && u.canli) { // füze sahnesi: kamera yanda durur, füze kamerayla jetin arasından geçer
     const s = O.sin.sn; O.sinA += dt; const kk = dik ? 1.5 : 1; kamP.copy(u.p).addScaledVector(s.o, 21 * kk).addScaledVector(s.n, -(15 - Math.min(O.sinA, 5) * 1.6) * kk); kamP.y += 2.5; kamP.y = Math.max(kamP.y, 2.5, zemin(kamP.x, kamP.z) + 3); kam.position.copy(kamP); bak.lookAt(kamP, gec.copy(u.p).addScaledVector(s.o, 4).addScaledVector(s.n, 2), YU); kam.quaternion.setFromRotationMatrix(bak); kamQ.copy(nisQ && ucusKip === 'nisan' ? nisQ : u.kob ? u.kob.q : kamQ); fov = 52; kam.fov = 52; yakin = 40; }
   else if (!u.canli && !oto) { // kaza kamerası: enkazı izler, etrafında yavaşça döner
@@ -312,6 +315,7 @@ function agOlay(d) {
   if (d.y === 's' && sayi(d.d)) { const [x, y, z, yaw, pit, rol, v, guc, canli] = d.d, zz = z + Math.round((oyuncu.p.z - z) / L) * L; u.hp.set(x, y, zz); u.hy = yaw; u.hpit = pit; u.hr = rol; u.v = clamp(v, 0, 700); u.guc = clamp(guc, 0, 1.3); if (!u.gorunur || u.p.distanceTo(u.hp) > 350 || (canli && !u.canli)) { u.p.copy(u.hp); u.yaw = yaw; u.pit = pit; u.rol = rol; u.m.rotation.set(pit, yaw, rol); } u.canli = !!canli; u.gorunur = true; u.sonT = t; u.ates = d.d[9] > .5; }
   else if (d.y === 'vur' && String(d.h) === ag.id && t > O.korT) vurul(clamp(+d.n || 0, 0, 10), i);
   else if (d.y === 'fuze') { const h = String(d.h) === ag.id ? oyuncu : uzak.get(String(d.h)); if (h && u.gorunur) fuzeAt(u, h); }
+  else if (d.y === 'sin') { if (u.gorunur && u.canli && oyuncu.canli && !O.sin && !O.bitti) { O.uSin = { u, t: 0 }; document.body.classList.add('sinema'); if (G) G.gec = false; for (const q of fuzeler) if (q.h === u) q.m.scale.setScalar(1.8); } }
   else if (d.y === 'fisek') { for (let n = 0; n < 8; n++) fisek.push({ p: u.p.clone(), v: u.yon(new V3()).multiplyScalar(u.v * .7).add(gec.set((n % 2 ? 1 : -1) * (14 + n * 5), -10, 0)), t: 0 }); for (const f of fuzeler) if (f.h === u && Math.random() < .85) f.h = fisek.at(-1); }
   else if (d.y === 'oldu') { if (u.canli && u.gorunur) dagit(u, u.p.y < Math.max(0, yukseklik(u.p.x, u.p.z)) + 12 ? zeminNormal(u.p) : null); u.canli = false; if (O.kilit === u) O.kilit = null; skorIsle(i, d.k); }
   else if (d.y === 'k') uzakEkle(i, d.k);
