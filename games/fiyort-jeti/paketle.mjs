@@ -5,7 +5,7 @@ import { createHash } from 'node:crypto';
 const D = new URL('./', import.meta.url), o = (a, k = 'utf8') => oku(new URL(a, D), k);
 const guvenli = x => JSON.stringify(x).replace(/</g, '\\u003c');
 // Bağımlılık sırası: her modül yalnızca kendinden öncekileri içe aktarabilir.
-const SIRA = ['lib/three.core.js', 'lib/three.module.js', 'haritalar.js', 'ucaklar.js', 'sehir.js', 'dunya.js', 'efekt.js', 'goruntu.js', 'jet.js', 'carpisma.js', 'ses.js', 'ag.js', 'oyun.js'];
+const SIRA = ['lib/three.core.js', 'lib/three.module.js', 'haritalar.js', 'ucaklar.js', 'sehir.js', 'dunya.js', 'efekt.js', 'deniz-trafik.js', 'goruntu.js', 'jet.js', 'carpisma.js', 'ses.js', 'ag.js', 'oyun.js'];
 const mod = SIRA.map(a => [a.split('/').pop(), o(a)]);
 const gorulen = new Set();
 for (const [a, s] of mod) { for (const m of s.matchAll(/^(?:import|export)[^;'"]*?from\s*['"]([^'"]+)['"]/gm)) { const h = m[1] === 'three' ? 'three.module.js' : m[1].replace('./', ''); if (!gorulen.has(h)) throw new Error(`${a}: ${m[1]} sırada önce değil`); } gorulen.add(a); }

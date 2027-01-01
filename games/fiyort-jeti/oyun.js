@@ -5,6 +5,7 @@ import { Parcacik, Cizgi, Alev, FX } from './efekt.js';
 import { Goruntu } from './goruntu.js';
 import { Ses } from './ses.js';
 import { UCAK, UCAKLAR, BOYA, pervaneli } from './ucaklar.js';
+import { trafikKur, gemiCarp, yakinVapur } from './deniz-trafik.js';
 import { HARITA, HARITALAR } from './haritalar.js';
 import { Ag } from './ag.js';
 import { Enkaz, zeminNormal, dondurW, temasD } from './carpisma.js';
@@ -27,6 +28,7 @@ const KADEME = [
   ['Hacimli bulutlar', 'İçinden uçabileceğin bulutlar. Jet geçtiği yerde delik açar.'],
   ['Hareket bulanıklığı + renk', 'Film dokunuşu: hız hissi, parlama, sıcak ışık, mavi gölge.']];
 
+let trafik = null, dudukT = 0;
 let R, G, sahne, saydam, kam, gunes, arazi, deniz, cevre, duman, cizgi, ses = new Ses(), oyuncu, kol = [], dusman = [], fuzeler = [], fisek = [], mermi = [], fuzeG, fuzeM;
 const uzak = new Map(), ag = new Ag(d => agOlay(d)); let mod_ = 'menu', t = 0, dur = false, hedefK = 6, simK = 6, hasar = 0, sars = 0, gosteri = null, kamT = 0;
 const O = { puan: 0, can: 100, dalga: 0, fuze: 4, fuzeT: 0, fisekN: 6, fisekT: 0, seri: 1, seriT: 0, vur: 0, kilit: null, kilitT: 0, bitti: false, enIyi: +kayit('eniyi') || 0, kopruY: null, bekle: 0 };
@@ -48,7 +50,7 @@ class Ucak {
 // fiyordu izleyen otomatik pilot: hedef noktaya yumuşak döner, dağdan ve köprüden kaçar
 function pilot(u, dt, yan, alt, ivme = 1) {
   if (u.ysT > 0) u.ysT -= dt; const s = u.ysT > 0 ? u.ys : Math.cos(u.yaw) >= 0 ? -1 : 1, il = 260 + u.v * .6, z = u.p.z + s * il; let x = merkez(z) + yan; const kz = KOPRU.map(b => mod(z - b + L / 2, L) - L / 2).find(d => Math.abs(d) < 420); if (kz !== undefined) { x = merkez(z) + clamp(yan, -95, 95); alt = alt > 58 ? Math.max(alt, 235) : Math.min(alt, 44); }
-  alt = Math.max(alt, yukseklik(x, z) + 38, yukseklik(u.p.x, u.p.z) + 26); if (harita.tur === 'sehir') for (const k of [70, 150, 250]) alt = Math.max(alt, yukseklik(u.p.x - Math.sin(u.yaw) * k, u.p.z - Math.cos(u.yaw) * k) + 30); const dx = x - u.p.x, dy = alt - u.p.y, dz = z - u.p.z; let hy = Math.atan2(-dx, -dz), f = mod(hy - u.yaw + Math.PI, TAU) - Math.PI, hp = Math.atan2(dy, Math.hypot(dx, dz) * .62); const w = clamp(f * 2.2, -.8, .8) * ivme;
+  alt = Math.max(alt, yukseklik(x, z) + 38, yukseklik(u.p.x, u.p.z) + 26); if (trafik) alt = Math.max(alt, 42); if (harita.tur === 'sehir') for (const k of [70, 150, 250]) alt = Math.max(alt, yukseklik(u.p.x - Math.sin(u.yaw) * k, u.p.z - Math.cos(u.yaw) * k) + 30); const dx = x - u.p.x, dy = alt - u.p.y, dz = z - u.p.z; let hy = Math.atan2(-dx, -dz), f = mod(hy - u.yaw + Math.PI, TAU) - Math.PI, hp = Math.atan2(dy, Math.hypot(dx, dz) * .62); const w = clamp(f * 2.2, -.8, .8) * ivme;
   u.yaw += w * dt; u.pit += clamp((hp - u.pit) * 2.4, -.8, .8) * dt; u.rol += (clamp(w * 2.1, -1.35, 1.35) - u.rol) * Math.min(1, dt * 3.4); u.g = Math.abs(w);
 }
 const hedefler = () => dusman.filter(d => d.canli).concat([...uzak.values()].filter(k => k.canli && k.gorunur));
@@ -81,7 +83,7 @@ function dusur0(u, kanat = 0) { u.canli = false; u.duser = true; u.vel = (u.hv |
 function dususAdim(u, dt) {
   u.dT += dt; const y = gec2.copy(ON).applyQuaternion(u.m.quaternion); u.vel.y -= 13 * dt; u.vel.multiplyScalar(Math.exp(-dt * .1)); u.w.addScaledVector(gec.copy(y).cross(u.vel).multiplyScalar(1 / Math.max(40, u.vel.length())), dt * 2.4); u.w.addScaledVector(y, (u.don - u.w.dot(y)) * dt * 1.6); u.w.multiplyScalar(Math.exp(-dt * .55)); u.p.addScaledVector(u.vel, dt); dondurW(u.m, u.w, dt); u.yaw = u.m.rotation.y; u.pit = u.m.rotation.x; u.rol = u.m.rotation.z; u.v = u.vel.length(); u.guc += (.12 - u.guc) * dt;
   u.dI = (u.dI || 0) + dt * 46; while (u.dI > 1) { u.dI--; const q = new V3((Math.random() - .5) * 2, .3, 2 + Math.random() * 3).applyQuaternion(u.m.quaternion).add(u.p).addScaledVector(u.vel, -Math.random() * dt), v = gec.copy(u.vel).multiplyScalar(.16); duman.at(q, v, 2 + Math.random() * 1.6, 1.8, 10, .07, .065, .065, .7, 0, 1, -2); for (let k = 0; k < 2; k++) duman.at(q.addScaledVector(gec2.randomDirection(), .7), v.copy(u.vel).multiplyScalar(.72 + Math.random() * .22), .25 + Math.random() * .4, 1.3 + Math.random(), 4, 5, 1.7, .32, .85, 2); }
-  if (u.p.y < Math.max(0, yukseklik(u.p.x, u.p.z)) + 1.2) { dagit(u, zeminNormal(u.p)); return true; } if (kopruCarp(u.p)) { dagit(u, gec.copy(u.vel).normalize().negate().clone()); return true; } if (u.dT > (u.dPat || 8)) { dagit(u); return true; } return false;
+  if (u.p.y < Math.max(0, yukseklik(u.p.x, u.p.z)) + 1.2) { dagit(u, zeminNormal(u.p)); return true; } if (kopruCarp(u.p) || trafik && gemiCarp(u.p)) { dagit(u, gec.copy(u.vel).normalize().negate().clone()); return true; } if (u.dT > (u.dPat || 8)) { dagit(u); return true; } return false;
 }
 // gövdenin beş noktası yere değiyor mu: hafif sürtme, kanat ucu kopması ya da tam çarpma
 function temas(u, dt) {
@@ -113,7 +115,7 @@ function adim(dt) {
   t += dt; const u = oyuncu; const oto = mod_ === 'menu' || mod_ === 'izle';
   if (oto) { u.guc += (.75 - u.guc) * dt; pilot(u, dt, Math.sin(t * .23) * 95, 52 + 42 * Math.sin(t * .31) + 24 * Math.sin(t * .13), 1.05); u.v += (228 - u.v) * dt; u.uygula(dt); if (Math.random() < dt * .06) { O.fisekN = 6; fisekAtSus(); } }
   else if (u.canli) ucur(u, dt);
-  if (u.canli && !oto) { if (kopruCarp(u.p)) bitir('KÖPRÜYE ÇARPTIN', undefined, { nor: (u.hv || u.yon(new V3())).clone().negate() }); else temas(u, dt); }
+  if (u.canli && !oto) { if (kopruCarp(u.p)) bitir('KÖPRÜYE ÇARPTIN', undefined, { nor: (u.hv || u.yon(new V3())).clone().negate() }); else if (trafik && gemiCarp(u.p)) bitir('GEMİYE ÇARPTIN', undefined, { nor: (u.hv || u.yon(new V3())).clone().negate() }); else { temas(u, dt); if (trafik && (dudukT -= dt) < 0) { dudukT = .5; if (yakinVapur(u.p)) { dudukT = 14; ses.duduk(); } } } }
   else if (u.duser) dususAdim(u, dt); else if (!u.canli) { u.v *= Math.exp(-dt); if (O.enk && !O.enk.bitti) u.p.copy(O.enk.m.position); }
   if (O.bitti && O.sonT > 0 && (O.sonT -= dt) <= 0) sonEkran();
   if (oto && kopruCarp(u.p)) u.p.y = 40;
@@ -292,7 +294,7 @@ let kurulu = null, kuruluyor = null;
 const yaz = async (a, k) => { $('yukS').textContent = a; $('yukC').style.transform = `scaleX(${k})`; await new Promise(q => setTimeout(q, 20)); };
 async function haritaKur(id) {
   if (!HARITA[id]) id = 'fiyort'; if (kuruluyor) await kuruluyor; if (kurulu === id) return; $('yukle').hidden = false; $('yukAd').textContent = HARITA[id].ad;
-  kuruluyor = (async () => { await yaz(HARITA[id].tur === 'sehir' ? 'Caddeler ve gökdelenler kuruluyor' : 'Aşınmış dağlar açılıyor', .15); haritaSec(id); await araziKur(R, window.FJ_ARAZI ? window.FJ_ARAZI[id] : new URL(`./arazi-${id}.bin`, import.meta.url)); await yaz('Işık ve gökyüzü', .55); gokUret(R); envKur(); await yaz(HARITA[id].tur === 'sehir' ? 'Binalar, parklar, köprüler' : 'Köyler, ağaçlar, köprüler', .7); cevre?.sil(); cevre = cevreKur(sahne, dusuk); kurulu = id; if (G) { G.u.uOrt.value = G.mHava.uniforms.uOrt.value = (harita.bulut - 1) * .32; G.gec = false; } })();
+  kuruluyor = (async () => { await yaz(HARITA[id].tur === 'sehir' ? 'Caddeler ve gökdelenler kuruluyor' : 'Aşınmış dağlar açılıyor', .15); haritaSec(id); await araziKur(R, window.FJ_ARAZI ? window.FJ_ARAZI[id] : new URL(`./arazi-${id}.bin`, import.meta.url)); await yaz('Işık ve gökyüzü', .55); gokUret(R); envKur(); await yaz(HARITA[id].tur === 'sehir' ? 'Binalar, parklar, köprüler' : 'Köyler, ağaçlar, köprüler', .7); cevre?.sil(); trafik?.sil(); cevre = cevreKur(sahne, dusuk); trafik = HARITA[id].trafik ? trafikKur(sahne, saydam, dusuk) : null; kurulu = id; if (G) { G.u.uOrt.value = G.mHava.uniforms.uOrt.value = (harita.bulut - 1) * .32; G.gec = false; } })();
   try { await kuruluyor; } finally { kuruluyor = null; } $('yukle').hidden = true;
 }
 
@@ -323,7 +325,7 @@ async function odaKur() { ses.ac(); agMesaj('Oda kuruluyor…'); try { await ag.
 async function odayaGir() { ses.ac(); const k = $('kodGir').value; if (k.trim().length < 4) { agMesaj('4 harfli oda kodunu yaz.'); return; } agMesaj('Bağlanılıyor…'); try { const d = await ag.katil(k, kendi()); agMesaj(''); if (d.harita !== kurulu) { SEC.harita = HARITA[d.harita] ? d.harita : 'fiyort'; await haritaKur(SEC.harita); menuCiz(); } if (!ag.acik) return; $('menu').hidden = true; basla('online'); for (const [i, k2] of d.kisiler) uzakEkle(i, k2); duyur(harita.ad.toLocaleUpperCase('tr'), 'Odadaki herkes düşmanın', 3); } catch (e) { agMesaj(e.message); } }
 
 // ---------------------------------------------------------------- menü seçimleri
-function ucakSec(tip, boya) { SEC.ucak = tip; SEC.boya = boya; kayit('ucak', tip); kayit('boya', boya); const e = oyuncu, y = new Ucak('biz', tip, boya, 2048); y.p.copy(e.p); y.yaw = e.yaw; y.pit = e.pit; y.rol = e.rol; y.v = e.v; e.sil(); oyuncu = y; kolSec(); menuCiz(); }
+function ucakSec(tip, boya) { if (tip === 'kaan' && SEC.ucak !== 'kaan') boya = 'milli'; SEC.ucak = tip; SEC.boya = boya; kayit('ucak', tip); kayit('boya', boya); const e = oyuncu, y = new Ucak('biz', tip, boya, 2048); y.p.copy(e.p); y.yaw = e.yaw; y.pit = e.pit; y.rol = e.rol; y.v = e.v; e.sil(); oyuncu = y; kolSec(); menuCiz(); }
 // kol uçakları da aynı çağdan olsun
 function kolSec() { const tip = pervaneli(oyuncu.tip) ? 'p51' : 'f18'; if (kol[0]?.tip === tip) return; kol = kol.map(k => { const n = new Ucak('biz', tip, 'turuncu'); n.p.copy(k.p); n.yaw = k.yaw; k.sil(); return n; }); }
 // uçak listesi: jetler ve pervaneliler ayrı başlıkta
@@ -353,7 +355,7 @@ const PIKSEL = (dusuk ? .7 : zayif ? 1 : kalite === 'yuksek' ? 3.7 : 2.4) * 1e6;
 let olcek = 1, son = 0, ort = 16, ortN = 0; function boyut() { const p = Math.min(devicePixelRatio || 1, AYAR.px * (devicePixelRatio > 1.5 ? 1.25 : 1), Math.sqrt(PIKSEL / Math.max(1, innerWidth * innerHeight))) * olcek; R.setPixelRatio(p); R.setSize(innerWidth, innerHeight, false); G.boyut(innerWidth * p, innerHeight * p); kam.aspect = innerWidth / innerHeight; kam.updateProjectionMatrix(); }
 const yerelT = [[1200, 40, 95, 115], [3900, -70, 120, 95], [5900, 60, 80, 105], [7700, -40, 130, 120], [9900, 80, 100, 100], [11600, -60, 90, 110], [200, -90, 140, 90]];
 function cizim(dt) {
-  kademeUygula(dt); kamera(dt); U.uTime.value = t % 3600; U.uCam.value.copy(kam.position); arazi.guncelle(kam.position); cevre.guncelle(kam.position); const y = yerelT.map(([z, x, h, r]) => [z + Math.round((kam.position.z - z) / L) * L, x, h, r]).sort((a, b) => Math.abs(a[0] - kam.position.z) - Math.abs(b[0] - kam.position.z)); G.yerel.forEach((v, i) => v.set(merkez(y[i][0]) + y[i][1], y[i][2], y[i][0], y[i][3]));
+  kademeUygula(dt); kamera(dt); U.uTime.value = t % 3600; U.uCam.value.copy(kam.position); arazi.guncelle(kam.position); cevre.guncelle(kam.position); trafik?.guncelle(kam.position); const y = yerelT.map(([z, x, h, r]) => [z + Math.round((kam.position.z - z) / L) * L, x, h, r]).sort((a, b) => Math.abs(a[0] - kam.position.z) - Math.abs(b[0] - kam.position.z)); G.yerel.forEach((v, i) => v.set(merkez(y[i][0]) + y[i][1], y[i][2], y[i][0], y[i][3]));
   const gorun = oyuncu.duser || oyuncu.canli && !(kamTip === 2 && !O.sin && mod_ !== 'menu' && mod_ !== 'izle'); oyuncu.goster(gorun); kol.forEach(k => k.goster(mod_ !== 'online' && !(mod_ === 'menu' && sinK === 5))); dusman.forEach(d => d.goster(true)); dusen.forEach(d => d.goster(true)); uzak.forEach(k => k.goster(k.gorunur && k.canli)); cizgiler(); gunes.position.copy(oyuncu.p).addScaledVector(U.uSun.value, 60); gunes.target.position.copy(oyuncu.p); gunes.target.updateMatrixWorld();
   vitrin.intensity += ((mod_ === 'menu' ? 520 : 60) - vitrin.intensity) * .1; vitrin.position.copy(oyuncu.p).lerp(kam.position, .55); vitrin.position.y += 9;
   G.u.uPerde.value = clamp(.0167 / Math.max(dt, .004), .2, 1.6);

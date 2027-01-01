@@ -49,6 +49,14 @@ function simgeKur(o, S, H) {
     for (let i = 0; i + 1 < sira.length; i++) { const A = ku[sira[i]], B = ku[sira[i + 1]], n = Math.ceil(Math.hypot(B[0] - A[0], B[1] - A[1]) / 7); for (let j = 1; j < n; j++) { const a = A[0] + (B[0] - A[0]) * j / n, b = A[1] + (B[1] - A[1]) * j / n, y = y0(a, b); k(0, a, y - 8, b, 7.4, 20 + (j % 2) * 1.6, 7.4, t); } }
   }
 }
+// kıyı boyunca ahşap yalılar
+function yaliKur(h, S, H, merkez, kopruler, yerler, L) {
+  const R = rng(1923), RK = ['#f0e9da', '#e9dfc6', '#a33b2c', '#d8a9a0', '#e3c98f', '#f4f1ea', '#7f4a35', '#b9c7c4', '#8d2f27'];
+  for (const s of [-1, 1]) for (let z = 900; z < 8200;) { const w = 15 + R() * 15; z += w / 2; const c = merkez(z); let r = 60; while (r < 700 && H(c + s * r, z) < 6.6) r += 2; const d = 12 + R() * 4, x = c + s * (r + d / 2 + 3), y = H(x, z), bos = R() < .22 || r > 690 || y > 12 || Math.abs(H(x, z - w / 2) - y) > 3 || Math.abs(H(x, z + w / 2) - y) > 3 || kopruler.some(b => Math.abs(b - z) < 46) || yerler.some(o => Math.abs(o.z - z) < Math.max(o.b, 20) + (/rumeli|anadolu/.test(o.tur) ? 90 : 24) && Math.sign(o.x - c) === s);
+    if (!bos) { const yk = 8 + R() * 6, rk = RK[R() * RK.length | 0], ek = (b, dx, yy, dz, a, yh, dp, renk, stil, kati) => { S.kutu.push([b, x + dx, yy, z + dz, a, yh, dp, renk, stil, R()]); if (!kati) return; const e = { x: x + dx, z: z + dz, a: a / 2, b: dp / 2, ust: yy + yh, yuvar: false }; for (let j = Math.floor((e.z - e.b) / ADA); j <= Math.floor((e.z + e.b) / ADA); j++) for (let i = Math.floor((e.x - e.a) / ADA); i <= Math.floor((e.x + e.a) / ADA); i++) { const n = mod(j, AZ) * AX + i + AX / 2; (S.hucre[n] ||= []).push(e); } };
+      ek(0, 0, y - 3, 0, d, yk + 3, w, rk, 2, true); ek(2, 0, y + yk, 0, d * 1.14, 3.6, w * 1.1, '#84402a', 3, false); ek(0, -s * (d / 2 + .6), y + yk * .36, 0, 2, yk * .58, w * .38, rk, 2, false); ek(0, -s * (d / 2 + 2.2), y - 2, 0, 4.4, 2.3, w, '#b8b1a2', 3, false); }
+    z += w / 2 + 2 + R() * 9; }
+}
 // Türk bayrağı: resmî ölçülerle (en G, boy 1,5 G)
 export function bayrakCiz(G = 512) { const c = document.createElement('canvas'); c.width = G * 1.5; c.height = G; const x = c.getContext('2d'), d = (a, r, f) => { x.fillStyle = f; x.beginPath(); x.arc(a * G, G / 2, r * G, 0, 7); x.fill(); }; x.fillStyle = '#e30a17'; x.fillRect(0, 0, c.width, G); d(.5, .25, '#fff'); d(.5625, .2, '#e30a17'); x.fillStyle = '#fff'; x.beginPath(); for (let i = 0; i < 10; i++) { const a = Math.PI + i * Math.PI / 5, r = (i % 2 ? .125 * .381966 : .125) * G; x.lineTo((.3625 + 1 / 3 + .125) * G + Math.cos(a) * r, G / 2 + Math.sin(a) * r); } x.fill(); return c; }
 
@@ -91,6 +99,7 @@ export function sehirUret(h, H, merkez, kopruler, L) {
     s.hucre[n] = liste.length ? liste : null;
   }
   for (const o of yerler) simgeKur(o, s, H);
+  if (h.yali) yaliKur(h, s, H, merkez, kopruler, yerler, L);
   return s;
 }
 // ışık haritası için: binaları arazinin üstüne işler
@@ -115,7 +124,7 @@ float h21(vec2 p){p=fract(p*vec2(.1031,.1030));p+=dot(p,p.yx+33.33);return fract
 void yolSerit(float L,float s,float q,float yw,float hat,float uz,inout vec3 al,inout vec3 isi){
  float a=abs(L),as=yw-3.5,px=max(.12,uz*.0016);if(a>as)return;
  float serit=smoothstep(.16+px,.10,abs(a-.35))+smoothstep(.13+px,.07,abs(abs(mod(a+1.75,3.5)-1.75)-.0))*step(1.8,a)*step(a,as-1.5)*step(.5,fract(s/9.));al=mix(al,vec3(.55,.54,.48),clamp(serit,0.,1.)*smoothstep(900.,250.,uz)*.8);
- if(uz>2600.)return;float yon=L>0.?1.:-1.,ln=floor(a/3.5),cs=(s+yon*uTime*(13.+ln*3.))/17.,ci=floor(cs),r=h21(vec2(ci+hat*7.,ln*3.+yon));if(r<.5||ln*3.5+3.5>as)return;
+ if(uz>2600.)return;float yon=L>0.?1.:-1.,ln=floor(a/3.5),cs=(s+yon*uTime*(13.+ln*3.))/17.,ci=floor(cs),r=h21(vec2(ci+hat*7.,ln*3.+yon));if(uRihtim>.5)r=(r-.64)/.36*.5+.5;if(r<.5||ln*3.5+3.5>as)return;
  vec2 k=vec2((fract(cs)-.5)*17.*yon,(fract(a/3.5)-.5)*3.5);float g=smoothstep(2.4+px*3.,2.2,abs(k.x))*smoothstep(1.05+px*3.,.9,abs(k.y));
  vec3 bo=r<.62?vec3(.5):r<.74?vec3(.03):r<.84?vec3(.35,.03,.02):r<.92?vec3(.6,.42,.03):vec3(.05,.10,.22);al=mix(al,bo,g);
  float gc=mix(.07,1.,uGece)*smoothstep(2600.,900.,uz),on=smoothstep(.9+px*4.,.2,abs(k.x+2.2)),ar=smoothstep(.7+px*4.,.1,abs(k.x-2.2)),yk=smoothstep(.75+px*3.,.35,abs(abs(k.y)-.6));
@@ -124,6 +133,8 @@ void yolSerit(float L,float s,float q,float yw,float hat,float uz,inout vec3 al,
 bool sehirZemin(vec3 p,vec3 n,float uz,vec4 k2,inout vec3 al,inout float rough,inout vec3 isi){
  vec2 g=p.xz/96.,id=floor(g);int tip=int(texelFetch(tSeh,ivec2(clamp(int(id.x)+32,0,63),(int(id.y)%128+128)%128),0).r*255.+.5);
  if(n.y<.86&&p.y<9.){al=vec3(.27,.26,.24)*(.6+.6*k2.w)*mix(.45,1.,smoothstep(.5,3.,p.y));rough=.7;return true;}
+ // İstanbul kıyısı: taş rıhtım, yürüyüş yolu ve çimen şeridi
+ if(uRihtim>.5&&p.y<13.&&(tip==0||p.y<4.)){float kn=smoothstep(7.15,6.6,p.y),bn=abs(fract(p.y*.9+.02*sin(p.x*.2+p.z*.17))-.5);vec3 ts=vec3(.30,.285,.255)*(.7+.5*k2.w)*(uz<300.?.88+.12*step(.05,fract(p.x/2.))*step(.05,fract(p.z/2.)):1.);al=mix(mix(vec3(.060,.088,.030),vec3(.105,.125,.045),k2.w)*(.7+.5*k2.w),ts,max(kn,.0));al*=mix(.5,1.,smoothstep(.3,2.5,p.y));rough=.85;return true;}
  if(tip==0||p.y<4.)return false;
  vec2 li=floor(g+.5),lt=(g-li)*96.,q=abs(lt),yw=vec2(mod(li.x,4.)<.5?23.:11.,mod(li.y,4.)<.5?23.:11.);bool rx=q.x<yw.x,rz=q.y<yw.y;float gur=.75+.5*k2.w;
  if(!rx&&!rz){if(tip==2)return false;al=vec3(.17,.165,.155)*gur;rough=.8;return true;}

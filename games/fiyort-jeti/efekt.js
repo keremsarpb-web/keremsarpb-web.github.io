@@ -3,8 +3,8 @@ import * as THREE from 'three';
 import { U, ORTAK } from './dunya.js';
 const V3 = THREE.Vector3;
 export const FX = { tDerin: { value: null }, uBoy: { value: new THREE.Vector2() }, uYF: { value: new THREE.Vector2(1, 20000) } };
-const DER = `uniform sampler2D tDerin;uniform vec2 uBoy,uYF;float derin(){float d=texture(tDerin,gl_FragCoord.xy/uBoy).r;return uYF.x*uYF.y/(uYF.y-d*(uYF.y-uYF.x));}float kendi(){return uYF.x*uYF.y/(uYF.y-gl_FragCoord.z*(uYF.y-uYF.x));}`;
-const mat = (v, f, u = {}, o = {}) => new THREE.ShaderMaterial({ glslVersion: THREE.GLSL3, vertexShader: v, fragmentShader: f, uniforms: { ...U, ...FX, ...u }, transparent: true, depthWrite: false, depthTest: false, side: THREE.DoubleSide, blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneMinusSrcAlphaFactor, blendEquation: THREE.AddEquation, ...o });
+export const DER = `uniform sampler2D tDerin;uniform vec2 uBoy,uYF;float derin(){float d=texture(tDerin,gl_FragCoord.xy/uBoy).r;return uYF.x*uYF.y/(uYF.y-d*(uYF.y-uYF.x));}float kendi(){return uYF.x*uYF.y/(uYF.y-gl_FragCoord.z*(uYF.y-uYF.x));}`;
+export const mat = (v, f, u = {}, o = {}) => new THREE.ShaderMaterial({ glslVersion: THREE.GLSL3, vertexShader: v, fragmentShader: f, uniforms: { ...U, ...FX, ...u }, transparent: true, depthWrite: false, depthTest: false, side: THREE.DoubleSide, blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneMinusSrcAlphaFactor, blendEquation: THREE.AddEquation, ...o });
 export class Parcacik {
   constructor(n) {
     this.n = n; this.i = 0; this.p = Array.from({ length: n }, () => ({ t: 1, o: 0 })); const g = new THREE.InstancedBufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute([-1, -1, 0, 1, -1, 0, 1, 1, 0, -1, 1, 0], 3)); g.setIndex([0, 1, 2, 0, 2, 3]);

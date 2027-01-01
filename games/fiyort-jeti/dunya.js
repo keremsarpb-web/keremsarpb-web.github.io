@@ -18,15 +18,15 @@ export const U = {
   uTime: { value: 0 }, uCam: { value: new V3() }, uSun: { value: OGLE.clone() }, uSunCol: { value: new V3() }, uAmbUp: { value: new V3() }, uAmbDn: { value: new V3() }, uFog: { value: new V3() },
   uEro: { value: 1 }, uPbr: { value: 1 }, uSea: { value: 1 }, uAtmo: { value: 1 }, uCloud: { value: 1 }, uFilm: { value: 1 }, uRefl: { value: 0 },
   tHS: { value: null }, tCone: { value: null }, tNor: { value: null }, tRock: { value: null }, tSky: { value: null }, tWA: { value: null }, tWB: { value: null }, tRefl: { value: null }, uReflMat: { value: new THREE.Matrix4() },
-  uKaya: { value: [new V3(), new V3(), new V3()] }, uCim: { value: [new V3(), new V3()] }, uCimA: { value: new THREE.Vector4() }, uDerin: { value: new V3() }, uSig: { value: new V3() }, uOy: { value: [new V3(), new V3()] }, uGece: { value: 0 }, uPus: { value: 1 }, uKat: { value: 0 }, uSehir: { value: 0 }, uLav: { value: 0 }, uOrman: { value: 0 }, tSeh: { value: null },
+  uKaya: { value: [new V3(), new V3(), new V3()] }, uCim: { value: [new V3(), new V3()] }, uCimA: { value: new THREE.Vector4() }, uDerin: { value: new V3() }, uSig: { value: new V3() }, uOy: { value: [new V3(), new V3()] }, uGece: { value: 0 }, uPus: { value: 1 }, uKat: { value: 0 }, uSehir: { value: 0 }, uLav: { value: 0 }, uOrman: { value: 0 }, uRihtim: { value: 0 }, tSeh: { value: null },
   uTrail: { value: Array.from({ length: 12 }, () => new THREE.Vector4(0, -999, 0, 0)) },
 };
-export function haritaSec(id) { const h = harita = HARITA[id] || HARITA.fiyort, v = (u, a) => u.set(a[0], a[1], a[2]); KOPRU.length = 0; KOPRU.push(...h.kopru); GUN_BATIMI.set(Math.sin(h.az) * Math.cos(h.el), Math.sin(h.el), -Math.cos(h.az) * Math.cos(h.el)); h.kaya.forEach((k, i) => v(U.uKaya.value[i], k)); h.cim.forEach((k, i) => v(U.uCim.value[i], k)); h.oyun.forEach((k, i) => v(U.uOy.value[i], k)); U.uCimA.value.set(h.cimE, h.cimY, h.kar[0], h.kar[1]); v(U.uDerin.value, h.derin); v(U.uSig.value, h.sig); U.uGece.value = h.gece; U.uPus.value = h.pus; U.uKat.value = h.tur === 'kanyon' ? 1 : 0; U.uSehir.value = h.tur === 'sehir' ? 1 : 0; U.uLav.value = h.lav || 0; U.uOrman.value = h.orman || 0; }
+export function haritaSec(id) { const h = harita = HARITA[id] || HARITA.fiyort, v = (u, a) => u.set(a[0], a[1], a[2]); KOPRU.length = 0; KOPRU.push(...h.kopru); GUN_BATIMI.set(Math.sin(h.az) * Math.cos(h.el), Math.sin(h.el), -Math.cos(h.az) * Math.cos(h.el)); h.kaya.forEach((k, i) => v(U.uKaya.value[i], k)); h.cim.forEach((k, i) => v(U.uCim.value[i], k)); h.oyun.forEach((k, i) => v(U.uOy.value[i], k)); U.uCimA.value.set(h.cimE, h.cimY, h.kar[0], h.kar[1]); v(U.uDerin.value, h.derin); v(U.uSig.value, h.sig); U.uGece.value = h.gece; U.uPus.value = h.pus; U.uKat.value = h.tur === 'kanyon' ? 1 : 0; U.uSehir.value = h.tur === 'sehir' ? 1 : 0; U.uLav.value = h.lav || 0; U.uOrman.value = h.orman || 0; U.uRihtim.value = h.rihtim || 0; }
 // arazide her yerde kullanılan ortak GLSL
 export const ORTAK = /* glsl */`
 precision highp float; precision highp sampler2D; precision highp sampler3D;
 uniform float uTime,uEro,uPbr,uSea,uAtmo,uCloud,uFilm,uRefl,uGece,uPus; uniform vec3 uCam,uSun,uSunCol,uAmbUp,uAmbDn,uFog; uniform sampler2D tHS,tNor,tRock,tSky;
-uniform vec3 uKaya[3],uCim[2],uOy[2],uDerin,uSig;uniform vec4 uCimA;uniform float uKat,uSehir,uLav,uOrman;uniform sampler2D tSeh;
+uniform vec3 uKaya[3],uCim[2],uOy[2],uDerin,uSig;uniform vec4 uCimA;uniform float uKat,uSehir,uLav,uOrman,uRihtim;uniform sampler2D tSeh;
 const float PI=3.14159265;
 vec2 hsUV(vec2 p){return vec2((p.x/${C}.+512.5)/${NX}.,(p.y/${C}.+.5)/${NZ}.);}
 float gunes(vec3 p){float s=textureLod(tHS,hsUV(p.xz),0.).g;return mix(1.,smoothstep(-6.,22.,p.y-s),uAtmo);}
@@ -318,7 +318,7 @@ export function cevreKur(scene, dusuk) {
     im.computeBoundingSphere(); im.boundingSphere.radius += 500; im.userData.z = oz; im.userData.tip = tip; scene.add(im); parcalar.push(im);
   }
   // asma köprüler: videodaki gibi kızıl çelik
-  let direk = null; const celik = uyarla(new THREE.MeshStandardMaterial({ color: '#7d2a1c', roughness: .55, metalness: .25 }));
+  let direk = null; const celik = uyarla(new THREE.MeshStandardMaterial({ color: harita.celik || '#7d2a1c', roughness: .55, metalness: .25 }));
   for (const bz of KOPRU) {
     const g = [], c = merkez(bz), kut = (x, y, z, a, b, d) => g.push([new THREE.BoxGeometry(a, b, d).translate(x, y, z), '#fff']);
     let sol = -200, sag = 200; while (H(c + sol, bz) < 66 && sol > -900) sol -= 6; while (H(c + sag, bz) < 66 && sag < 900) sag += 6; sol -= 25; sag += 25; if (sehir.var) { sol = -540; sag = 540; for (const s of [-1, 1]) { const q = new THREE.BoxGeometry(262, 1.6, 15); q.rotateZ(-s * Math.atan2(56, 256)); q.translate(s * (540 + 128), 36, 0); g.push([q, '#fff']); for (const [x, y] of [[360, 62], [450, 62], [540, 62], [600, 48], [660, 35], [720, 22]]) kut(s * x, y / 2 + 2, 0, 5, y, 10); } }
