@@ -165,14 +165,14 @@ function nisanUcus(u, dt) {
   return [ters(clamp(re * 4, -3.2, 3.2), 3.3 * c * et), ters(py, (py > 0 ? 1.18 : .8) * c * et), clamp(nT.x * a * 2.6 / (.42 * et), -1, 1)];
 }
 // Otomatik kobra: gövde hız yönünden kopar, burun 115 dereceye dikilir, hız yarıya iner, sonra jet kendi yoluna düzelir
-const kobEgri = s => 2.0 * smooth(0, .75, s) * (1 - smooth(1.15, 2.05, s)), KOB_SON = 2.25;
+const kobEgri = s => 2.0 * smooth(0, .75, s) * (1 - smooth(1.15, 2.05, s)), KOB_SON = 2.45;
 function kobraBas() {
   const u = oyuncu; if (O.bitti || durM || !u.canli || u.kob || t < (O.kobT || 0) || !(mod_ === 'gorev' || mod_ === 'serbest' || mod_ === 'online')) return;
   if (u.v < 125) { duyur('HIZ YETMİYOR', 'Kobra için biraz hızlan', 1.4); return; }
   u.kob = { t: 0, q: new Q4().setFromEuler(E.set(u.pit, u.yaw, u.rol)), h: new Q4().setFromEuler(E.set(clamp(u.pit * .35, -.2, .3), u.yaw, 0)), v0: u.v, v1: Math.max(108, u.v * .46), a: 0 };
 }
 // Maverick manevrası (Kvoçur çanı): kobra tuşu basılıyken dümen verilince jet burnunu göğe diker, havada asılı kalır, burnu o yandan aşağı devrilir; ters dönüp dalar, yuvarlanarak düzelir
-const CAN_SON = 3;
+const CAN_SON = 4.4, kamYk = new V3();
 function maverick(u, yon) {
   if (!yon) { O.mvK = false; return; } if (O.mvK) return; if (!u.kob) kobraBas(); const k = u.kob; if (!k || k.mv || k.t > 1.5) return;
   O.mvK = true; k.mv = { t: 0, s: yon, a0: k.a, sag: new V3(1, 0, 0).applyQuaternion(k.h).multiplyScalar(yon) }; k.v1 = Math.max(88, k.v0 * .34); if (!O.canD) { O.canD = true; duyur('MAVERICK!', '', 1.2); }
@@ -192,15 +192,29 @@ function fuzeGecis(f, dt) {
 function sinemaBit() { if (O.sin) O.sin.m.scale.setScalar(1); O.sin = null; document.body.classList.remove('sinema'); if (G) G.gec = false; }
 // ağır çekim: füze ekranda hep aynı ağırlıkta geçsin diye oyun hızı uzaklığa göre ayarlanır
 function yavaslik() { const f = O.sin; if (!f?.sn) { if (O.uSin) { const t = O.uSin.t; return 1 - .86 * smooth(0, .3, t) * (1 - smooth(1.9, 2.6, t)); } return 1; } const s = f.sn, d = Math.abs(1 - s.t / s.T) * s.uz; return Math.min(1, Math.max(mod_ === 'online' ? .12 : 0, (30 + 620 * smooth(14, 230, d)) / (s.uz / s.T))); }
+// Gövdenin ağırlığı var: açılar hedefe yay gibi gider, geç kalır, aşar ve geri sallanır.
 function kobraUcus(u, dt) {
-  const k = u.kob; k.t += dt; k.q.slerp(k.h, 1 - Math.exp(-dt * 3)); const m = k.mv; if (m) m.t += dt; const a = m ? (m.a0 + (1.62 - m.a0) * smooth(0, .6, m.t)) * (1 - smooth(1.85, 2.75, m.t)) : kobEgri(k.t), da = (a - k.a) / dt; k.a = a;
-  const q = u.m.quaternion.copy(k.q); if (m) q.multiply(gq.setFromAxisAngle(gec.set(0, 0, 1), -m.s * Math.PI * (smooth(.45, 1.55, m.t) + smooth(2.05, 2.95, m.t)))); q.multiply(gq.setFromAxisAngle(gec.set(1, 0, 0), a)); u.yaw = u.m.rotation.y; u.pit = u.m.rotation.x; u.rol = u.m.rotation.z;
-  const f = u.hv ||= new V3(); gec.set(m ? m.s * .28 * Math.sin(Math.min(1, a) * 1.57) : 0, m ? .62 * smooth(0, .4, m.t) * (1 - smooth(.75, 1.25, m.t)) - .30 * smooth(1.2, 1.6, m.t) * (1 - smooth(1.95, 2.5, m.t)) : .06 * Math.sin(Math.min(1, a / 2) * 1.57), -1).applyQuaternion(k.q).normalize(); if (k.t <= dt * 1.5 && f.lengthSq() < .5) f.copy(gec); f.lerp(gec, 1 - Math.exp(-dt * 6)).normalize();
-  u.v += (k.v1 - u.v) * Math.min(1, dt * 2.6 * Math.sin(Math.min(a, 1.57))); u.guc += ((m ? m.t > 1.7 ? 1.15 : m.t > .5 ? .15 : .9 : k.t > 1.2 ? 1.1 : .8) - u.guc) * Math.min(1, dt * 4); u.g = 1.3 * Math.min(1, a * 1.5); u.w = new V3(da, 0, 0).applyQuaternion(q); sars = Math.max(sars, .22 * Math.min(1, a));
-  giris.x = giris.y = giris.d = 0; u.kum = [m ? m.s * .6 : 0, clamp(da * .5, -1, 1), m ? m.s : 0, 1];
-  // kanat üstünde yoğuşan buhar
-  if (a > .35 && U.uEro.value > .5) for (let i = 0; i < (m ? 3 : 2); i++) if (Math.random() < dt * 75) { gec.set((Math.random() - .5) * 9, (m ? .5 : 1) + Math.random() * 1.5, (Math.random() - .3) * 5).applyQuaternion(q).add(u.p); duman.at(gec, gec2.copy(f).multiplyScalar(u.v * .8), .3 + Math.random() * .25, 1.6, 7, .95, .97, 1, (m ? .11 : .22) * Math.min(1, a)); }
-  fuzeSiyir(u); if (m ? m.t >= CAN_SON : k.t >= KOB_SON) { u.kob = null; O.kobT = t + .8; if (ucusKip === 'kolay') u.hv = null; }
+  const k = u.kob; k.t += dt; k.q.slerp(k.h, 1 - Math.exp(-dt * 3)); const m = k.mv; if (m) { m.t += dt; m.f0 ??= 0; m.vf ??= 0; } k.va ??= 0; const v0 = k.va;
+  for (let n = Math.max(1, Math.ceil(dt * 120)), h = dt / n, i = 0; i < n; i++) {
+    if (!m) k.va += (95 * (kobEgri(k.t) - k.a) - 13.5 * k.va) * h;
+    else if (!m.cik) { // burun dikilir; hava tutmayınca jet o yana devrilir, çan gibi aşağıda sallanır
+      k.va += (30 * (1.66 - k.a) - 7.2 * k.va) * h; const hiz = smooth(1.05, 1.5, k.a); m.vf += hiz * (15 * Math.sin(m.f0) + 3.4 * Math.exp(-m.f0 * 2.5) - 2.3 * m.vf) * h; m.f0 += m.vf * h;
+      if (m.t > 2.15 && m.f0 > 2.6) m.cik = m.t;
+    } else { const g = smooth(0, .5, m.t - m.cik); k.va += g * (17 * (0 - k.a) - 7.6 * k.va) * h; m.vf += g * (19 * (TAU - m.f0) - 7.4 * m.vf) * h; m.f0 += m.vf * h; }
+    k.a += k.va * h;
+  }
+  const a = k.a, sa = Math.sin(clamp(a, 0, 1.57)), f0 = m ? m.f0 : 0, da = k.va, tit = sa * smooth(70, 190, u.v) * .022, q = u.m.quaternion.copy(k.q);
+  if (m) q.multiply(gq.setFromAxisAngle(gec.set(0, 0, 1), -m.s * f0)); q.multiply(gq.setFromAxisAngle(gec.set(1, 0, 0), a + tit * Math.sin(k.t * 47)));
+  q.multiply(gq.setFromAxisAngle(gec.set(0, 0, 1), (m ? m.s * .42 * Math.sin(f0) : .05 * sa * Math.sin(k.t * 5.3)) + tit * 1.5 * Math.sin(k.t * 61 + 1))); u.yaw = u.m.rotation.y; u.pit = u.m.rotation.x; u.rol = u.m.rotation.z;
+  // yol: gövde dönse de jet bir süre eski yönünde kayar, yükselir, asılı kalır, sonra düşer
+  const yuk = u.p.y - Math.max(0, yukseklik(u.p.x, u.p.z)), dal = m ? smooth(1.7, 2.9, f0) * (1 - smooth(3.5, 5.4, f0)) * smooth(7, 26, yuk) : 0;
+  const f = u.hv ||= new V3(); gec.set(m ? m.s * .26 * sa : 0, m ? .66 * sa * (1 - smooth(.35, 1.9, f0)) - .5 * dal : .07 * sa, -1).applyQuaternion(k.q).normalize(); if (k.t <= dt * 1.5 && f.lengthSq() < .5) f.copy(gec); f.lerp(gec, 1 - Math.exp(-dt * (m && !m.cik ? 4.2 : 5.5))).normalize();
+  const gz = m ? m.cik ? 1.18 : m.t > .55 ? .12 : .9 : k.t > 1.2 ? 1.1 : .8; u.v += (k.v1 - u.v) * Math.min(1, dt * 2.6 * sa) - f.y * 26 * dt + (m?.cik ? 42 * Math.cos(clamp(a, 0, 1.57)) * dt : 0); u.v = Math.max(u.v, 78); u.guc += (gz - u.guc) * Math.min(1, dt * 4);
+  u.g = 1.3 * Math.min(1, a * 1.5) * smooth(60, 200, u.v); u.w = new V3(da, 0, 0).applyQuaternion(q); sars = Math.max(sars, .34 * sa * smooth(80, 210, u.v) + (m?.cik ? .12 * (1 - smooth(.3, 1.2, m.t - m.cik)) : 0));
+  giris.x = giris.y = giris.d = 0; const iv = clamp((k.va - v0) / Math.max(dt, 1e-3) * .05, -1, 1); u.kum = [m ? clamp(m.s * (m.cik ? 1 : .5) * Math.cos(f0), -1, 1) : .25 * Math.sin(k.t * 5.3), clamp(iv + da * .22, -1, 1), m ? clamp(m.s * (m.cik ? (TAU - f0) * .5 : f0 > 2.9 ? -.6 : 1), -1, 1) : 0, 1];
+  // kanat üstünde yoğuşan buhar: hız ve hücum açısı büyükken kalın, jet havada asılıyken incelir
+  const bu = sa * (.28 + .72 * smooth(95, 200, u.v)); if (a > .3 && U.uEro.value > .5) for (let i = 0; i < 4; i++) if (Math.random() < dt * 62 * (.35 + bu)) { const yan = (Math.random() - .5) * 2, r = Math.random(); gec.set(yan * 4.6, .45 + r * .9, -1.5 + Math.abs(yan) * 2.6 + Math.random() * 3.4).applyQuaternion(q).add(u.p); gec2.copy(f).multiplyScalar(u.v * (.80 + r * .12)).addScaledVector(kamYk.set(0, 1, 0).applyQuaternion(q), 5 + r * 9); duman.at(gec, gec2, .16 + Math.random() * .26, .8 + r * .7, 6.5, .95, .97, 1, .26 * bu); }
+  fuzeSiyir(u); if (m ? m.cik && (Math.abs(a) < .035 && Math.abs(TAU - f0) < .05 && m.t - m.cik > .8 || m.t > CAN_SON) : k.t >= KOB_SON) { u.kob = null; O.kobT = t + .6; if (ucusKip === 'kolay') u.hv = null; }
 }
 function ucur(u, dt) {
   let x = tut('sag') - tut('sol'), y = tut('yukari') - tut('asagi'), d = tut('dumSag') - tut('dumSol');
@@ -262,6 +276,8 @@ const kamP = new V3(), kamQ = new Q4(), sabit = new V3(); let kamTip = 0, sinT =
 let kamO = null; const kamY = new V3(), kamH = new V3(), kamM = new THREE.Matrix4();
 // jetin arkasındaki kameranın hedefi: burnu izler, ufku jetin yatışına göre yumuşatır; ters uçuşta jetle birlikte döner
 function kamHedef(u, o) { if (u.kob && u.canli) return o.copy(u.kob.q); gec.copy(ON).applyQuaternion(u.m.quaternion); if (u.hv && u.canli) gec.lerp(u.hv, .35).normalize(); kamY.copy(YU).applyQuaternion(u.m.quaternion); const w = .56 * smooth(.05, .8, kamY.y) * smooth(1, .55, Math.abs(gec.y)); kamY.lerp(YU, w).normalize(); return o.setFromRotationMatrix(kamM.lookAt(gec2.set(0, 0, 0), gec, kamY)); }
+// kameranın kendi ağırlığı: jet frenleyince yaklaşır, fırlayınca geride kalır, ani yükselince altta kalır
+const kamHz = new V3(), kamEs = new V3(), kamG = new V3(); function kamAgirlik(u, dt) { if (dt < 1e-5) return kamG; const v = gec2.subVectors(u.p, kamEs).divideScalar(dt); kamEs.copy(u.p); if (v.lengthSq() > 9e5) { kamHz.copy(u.hv || u.yon(new V3())).multiplyScalar(u.v); return kamG.set(0, 0, 0); } kamHz.lerp(v, 1 - Math.exp(-dt * 2.6)); v.subVectors(kamHz, v).multiplyScalar(.085).clampLength(0, 8); return kamG.lerp(v, 1 - Math.exp(-dt * 9)); }
 function kamera(dt) {
   const u = oyuncu, oto = mod_ === 'menu' || mod_ === 'izle'; let fov = 58 + (u.v - 223) * .085; const y = u.yon(new V3()), dik = kam.aspect < 1; if (kamT < 0) { kamP.copy(u.p).addScaledVector(y, -20); kamT = 0; sinT = 0; kamQ.setFromRotationMatrix(bak.lookAt(kamP, u.p, gec.set(0, 1, 0))); }
   let yakin = 34;
@@ -276,7 +292,7 @@ function kamera(dt) {
     if (!kamO) { kamO = u.p.clone(); O.kamT = 0; O.kamA = Math.atan2(kamP.x - kamO.x, kamP.z - kamO.z); O.kamY = 1.2 * (merkez(u.p.z) > u.p.x ? 1 : -1) * (Math.cos(u.yaw) >= 0 ? 1 : -1); } O.kamT += dt; kamH.copy(kamO); kamO.lerp(u.p, 1 - Math.exp(-dt * 9)); kamP.add(kamO).sub(kamH);
     const uz = (u.duser ? 34 : 50) * (dik ? 1.3 : 1), ka = O.kamA + O.kamY * (1 - Math.exp(-O.kamT * 1.8)) + O.kamT * .1; kamH.set(Math.sin(ka) * uz, u.duser ? 9 : 14, Math.cos(ka) * uz).add(kamO); kamP.lerp(kamH, 1 - Math.exp(-dt * 4)); kamP.y = Math.max(kamP.y, 3, yukseklik(kamP.x, kamP.z) + 5); kam.position.copy(kamP); bak.lookAt(kamP, kamO, YU); kamQ.slerp(gq.setFromRotationMatrix(bak), 1 - Math.exp(-dt * 9)); kam.quaternion.copy(kamQ); fov = 56; yakin = 60; }
   else if (kamTip === 2 && !oto) { kam.position.copy(gec.set(0, 1.55, -4.9).applyQuaternion(u.m.quaternion).add(u.p)); kam.quaternion.copy(u.m.quaternion); fov += 14; yakin = 3; }
-  else { O.canK = (O.canK || 0) + ((u.kob?.mv && u.canli ? 1 : 0) - (O.canK || 0)) * (1 - Math.exp(-dt * 3.2)); const uz = ((kamTip === 1 ? 27 : 17.5) + 13 * O.canK) * (dik ? 1.45 : 1), yk = (kamTip === 1 ? 6 : 3.9), ns = !oto && ucusKip === 'nisan' && nisQ; kamO = null; if (ns) kamQ.slerp(nisQ, 1 - Math.exp(-dt * 16)); else kamQ.slerp(kamHedef(u, gq), 1 - Math.exp(-dt * 5.2)); kamP.set(giris.x * -1.5 * (oto || ns ? 0 : 1), yk, uz + (u.v - 223) * .022).applyQuaternion(kamQ).add(u.p); kamP.y = Math.max(kamP.y, 1.8, zemin(kamP.x, kamP.z) + 2.5); kam.position.copy(kamP); kam.quaternion.copy(kamQ); kam.rotateX(-.075); yakin = uz + 15; }
+  else { O.canK = (O.canK || 0) + ((u.kob?.mv && u.canli ? 1 : 0) - (O.canK || 0)) * (1 - Math.exp(-dt * 3.2)); const uz = ((kamTip === 1 ? 27 : 17.5) + 13 * O.canK) * (dik ? 1.45 : 1), yk = (kamTip === 1 ? 6 : 3.9), ns = !oto && ucusKip === 'nisan' && nisQ; kamO = null; if (ns) kamQ.slerp(nisQ, 1 - Math.exp(-dt * 16)); else kamQ.slerp(kamHedef(u, gq), 1 - Math.exp(-dt * 5.2)); kamP.set(giris.x * -1.5 * (oto || ns ? 0 : 1), yk, uz + (u.v - 223) * .022).applyQuaternion(kamQ).add(u.p); if (!oto) kamP.add(kamAgirlik(u, dt)); kamP.y = Math.max(kamP.y, 1.8, zemin(kamP.x, kamP.z) + 2.5); kam.position.copy(kamP); kam.quaternion.copy(kamQ); kam.rotateX(-.075); if (u.kob && u.canli) { const r = gec.copy(u.p).sub(kamP).applyQuaternion(gq.copy(kamQ).invert()); kam.rotateY(-Math.atan2(r.x, -r.z) * .5); kam.rotateX(clamp(Math.atan2(r.y + yk, -r.z), -.3, .3) * .5); } yakin = uz + 15; }
   if (sars > .01 || u.guc > 1) { const k = sars * .9 + (u.guc > 1 ? .03 : 0); kam.position.x += (Math.random() - .5) * k; kam.position.y += (Math.random() - .5) * k; kam.rotateZ((Math.random() - .5) * k * .03); }
   fov += dik ? 14 : 0; const kay = mod_ === 'menu' && innerWidth > 900 ? .24 : 0; if (kay) kam.setViewOffset(innerWidth, innerHeight, -innerWidth * kay, 0, innerWidth, innerHeight); else if (kam.view) kam.clearViewOffset(); kam.fov += (fov - kam.fov) * (oto ? 1 : Math.min(1, dt * 4)); kam.updateProjectionMatrix(); G.u.uYakin.value = yakin;
 }
