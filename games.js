@@ -1,6 +1,11 @@
 // KSB Games oyun listesi: ana sayfa (index.html) ve kaydırmalı akış (kaydir.html) bu listeyi okur.
 // genre: aksiyon | korku | rahat | bulmaca · fit: 'land' = yatay ekran için yapılmış (masaüstünde geniş çerçeve)
 window.KSB_GAMES = [
+  { id: 'dortlu-kapisma', title: 'Dörtlü Kapışma', genre: 'aksiyon', label: '1-2-3-4 kişilik · 12 mini oyun · Aynı ekran', plat: ['Tarayıcı', 'Telefon', 'Kumanda'], fit: 'land',
+    pitch: 'Arkadaşlarını tek ekranın başına topla: 1, 2, 3 ya da 4 kişi aynı anda oynar ve herkesin tek düğmesi vardır. Tank savaşı, buz sumosu, mini futbol, neon yılanlar, uyuyan baykuş, engel koşusu, arılar, sinek avı, sıcak bomba, hazine kancası, boya kapmaca ve duvar topu. İstediğini tek tek oyna ya da turnuva kur, puanları topla ve kürsüye çık. Eksik oyuncuların yerine botlar geçer.',
+    keys: [['Q', 'Kırmızı'], ['P', 'Mavi'], ['Z', 'Yeşil'], ['M', 'Sarı'], ['Boşluk / Tık', 'tek kişi oynarken'], ['Esc', 'mola']],
+    note: 'Telefonda ve tablette herkes ekranın kendi rengindeki köşesine dokunur; iki kişi ekranı ikiye böler. Oyun kolu takarsan her kol bir oyuncu olur. İnternetten online oynanmaz, herkes aynı cihazda oynar.',
+    web: true },
   { id: 'derin-cekirdek', title: 'Derin Çekirdek', genre: 'aksiyon', label: 'Dev robot · Canavar · Ray tracing', plat: ['Tarayıcı', 'Telefon'], fit: 'land',
     pitch: 'Yerin 1.400 metre altındaki Tesis 7. Tünelden dev canavarlar çıkıyor ve onları durdurabilecek tek şey 22 metrelik savaş robotu Demirkıran. Yumruk serisi, plazma topu, kalkan ve füzelerle üç dalgayı ve Kor Dev\'i yen. Işın izlemeli gölgeler, PBR kaplamalar, ıslak zeminde yansımalar, tozlu ışık hüzmeleri ve sinematik ara sahneler.',
     keys: [['WASD', 'yürü · Shift koş'], ['Fare', 'bak'], ['Sol tık', 'yumruk serisi'], ['Sağ tık', 'basılı tut: plazma topu'], ['E', 'kalkan'], ['F', 'füze'], ['Boşluk', 'atıl']],
