@@ -58,7 +58,7 @@ const guvenli = z => { const u = new V3(merkez(z), 60, z); return u; };
 
 // ---------------------------------------------------------------- oyun akışı
 function sifirla(kip) {
-  enkaz?.sil(); dusen.forEach(d => d.sil()); dusen = []; O.enk = null; O.sonT = 0; O.kobT = 0; O.mvK = false; sinemaBit(); O.sinOldu = false; Object.assign(oyuncu, { kob: null, hv: null, kum: null, duser: false, temT: 0 }); oyuncu.m.userData.onar(); kamO = null; nisQ = null; giris.x = giris.y = giris.d = 0;
+  enkaz?.sil(); dusen.forEach(d => d.sil()); dusen = []; O.enk = null; O.sonT = 0; O.kobT = 0; O.mvK = false; O.canD = false; sinemaBit(); O.sinOldu = false; O.uSin = null; Object.assign(oyuncu, { kob: null, hv: null, kum: null, duser: false, temT: 0 }); oyuncu.m.userData.onar(); kamO = null; nisQ = null; giris.x = giris.y = giris.d = 0;
   dusman.forEach(d => d.sil()); fuzeler.forEach(f => sahne.remove(f.m)); dusman = []; fuzeler = []; fisek = []; mermi = []; const kp = oyuncu.oz; Object.assign(O, { puan: 0, can: kp.can, enCan: kp.can, enFuze: kp.fuze, dalga: 0, fuze: kp.fuze, fuzeT: 0, fisekN: 6, fisekT: 0, seri: 1, seriT: 0, vur: 0, kilit: null, kilitT: 0, bitti: false, bekle: 3 });
   const bz = kip === 'online' ? Math.random() * L : harita.basla ? harita.basla : harita.kopru[0] ? harita.kopru[0] - 450 : 2250; oyuncu.p.copy(guvenli(bz)); oyuncu.p.y = 55; if (kip !== 'online' && ag.acik) agCik(); oyuncu.yaw = yolYonu(oyuncu.p.z); oyuncu.pit = 0; oyuncu.rol = 0; oyuncu.v = pervaneli(oyuncu.tip) ? 223 * oyuncu.oz.hiz : 223; oyuncu.canli = true; oyuncu.can = 100; oyuncu.guc = .7; mod_ = kip; dur = false; durM = false; hasar = 0; giris.fx = giris.fy = 0; kamT = -1;
   O.oluT = 0; kol.forEach((k, i) => { k.canli = true; k.p.copy(oyuncu.p).add(gec.set(i ? 26 : -24, i ? 7 : -3, i ? -34 : 22)); k.yaw = oyuncu.yaw; k.pit = k.rol = 0; k.v = oyuncu.v; }); izSifir(); if (G) G.gec = false;
@@ -171,17 +171,18 @@ function kobraBas() {
   if (u.v < 125) { duyur('HIZ YETMİYOR', 'Kobra için biraz hızlan', 1.4); return; }
   u.kob = { t: 0, q: new Q4().setFromEuler(E.set(u.pit, u.yaw, u.rol)), h: new Q4().setFromEuler(E.set(clamp(u.pit * .35, -.2, .3), u.yaw, 0)), v0: u.v, v1: Math.max(108, u.v * .46), a: 0 };
 }
-// Maverick savrulması: kobra tuşu basılıyken dümen verilince dikilen jet kendi çevresinde bir tur döner ve o yana kayar
+// Maverick manevrası (Kvoçur çanı): kobra tuşu basılıyken dümen verilince jet burnunu göğe diker, havada asılı kalır, burnu o yandan aşağı devrilir; ters dönüp dalar, yuvarlanarak düzelir
+const CAN_SON = 3;
 function maverick(u, yon) {
   if (!yon) { O.mvK = false; return; } if (O.mvK) return; if (!u.kob) kobraBas(); const k = u.kob; if (!k || k.mv || k.t > 1.5) return;
-  O.mvK = true; k.mv = { t: 0, s: yon, a0: k.a, sag: new V3(1, 0, 0).applyQuaternion(k.h).multiplyScalar(yon) }; k.v1 = Math.max(100, k.v0 * .42);
+  O.mvK = true; k.mv = { t: 0, s: yon, a0: k.a, sag: new V3(1, 0, 0).applyQuaternion(k.h).multiplyScalar(yon) }; k.v1 = Math.max(88, k.v0 * .34); if (!O.canD) { O.canD = true; duyur('MAVERICK!', '', 1.2); }
 }
-// Savrulurken gelen füze: yolu jetin hemen yanından geçecek biçimde bükülür. Maçta ilk seferinde ağır çekim ve yan kamera.
+// Savrulurken gelen füze: yolu jetin hemen yanından geçecek biçimde bükülür. Maçta ilk seferinde ağır çekim ve yan kamera; online modda herkesin ekranında, yine maçta bir kez.
 function fuzeSiyir(u) {
   const m = u.kob?.mv; if (m?.f) for (const q of fuzeler) if (!q.bizden && q.h === u) q.h = null; if (!m || m.t > .6 || m.f) return; let f = null, en = 1300; for (const q of fuzeler) { if (q.bizden || q.h !== u || q.sn || q.bit) continue; const d = q.p.distanceTo(u.p); if (d < en) { en = d; f = q; } } if (!f) return;
   const r = f.p.clone().sub(u.p), n = r.clone().normalize(), o = m.sag.clone().multiplyScalar(-1); o.addScaledVector(n, -o.dot(n)); if (o.lengthSq() < .09) o.copy(YU).addScaledVector(n, -n.y); o.normalize(); m.f = f;
   for (const q of fuzeler) if (q !== f && !q.bizden && q.h === u) q.h = null; f.sn = { t: 0, T: Math.max(.4, 1.05 - m.t), r, n, o, uz: r.length() }; f.h = null;
-  if (mod_ !== 'online' && !O.sinOldu) { O.sinOldu = true; O.sin = f; O.sinA = 0; f.m.scale.setScalar(1.8); document.body.classList.add('sinema'); if (G) G.gec = false; }
+  if (!O.sin && !O.sinOldu) { O.sinOldu = true; O.sin = f; O.uSin = null; O.sinA = 0; f.m.scale.setScalar(1.8); document.body.classList.add('sinema'); if (G) G.gec = false; if (mod_ === 'online') ag.yolla({ y: 'sin' }); }
 }
 function fuzeGecis(f, dt) {
   const s = f.sn, u = oyuncu; s.t += dt; const k = s.t / s.T; gec2.copy(f.p); f.p.copy(u.p).addScaledVector(s.r, 1 - k).addScaledVector(s.o, 9 * smooth(0, .7, k)); f.p.y = Math.max(f.p.y, zemin(f.p.x, f.p.z) + 3); gec2.subVectors(f.p, gec2); if (gec2.lengthSq() > 1e-6) f.y.copy(gec2).normalize();
@@ -190,16 +191,16 @@ function fuzeGecis(f, dt) {
 }
 function sinemaBit() { if (O.sin) O.sin.m.scale.setScalar(1); O.sin = null; document.body.classList.remove('sinema'); if (G) G.gec = false; }
 // ağır çekim: füze ekranda hep aynı ağırlıkta geçsin diye oyun hızı uzaklığa göre ayarlanır
-function yavaslik() { const f = O.sin; if (!f?.sn) return 1; const s = f.sn, d = Math.abs(1 - s.t / s.T) * s.uz; return Math.min(1, (30 + 620 * smooth(14, 230, d)) / (s.uz / s.T)); }
+function yavaslik() { const f = O.sin; if (!f?.sn) { if (O.uSin) { const t = O.uSin.t; return 1 - .86 * smooth(0, .3, t) * (1 - smooth(1.9, 2.6, t)); } return 1; } const s = f.sn, d = Math.abs(1 - s.t / s.T) * s.uz; return Math.min(1, Math.max(mod_ === 'online' ? .12 : 0, (30 + 620 * smooth(14, 230, d)) / (s.uz / s.T))); }
 function kobraUcus(u, dt) {
-  const k = u.kob; k.t += dt; k.q.slerp(k.h, 1 - Math.exp(-dt * 3)); const m = k.mv; if (m) m.t += dt; const a = m ? (m.a0 + (1.35 - m.a0) * smooth(0, .55, m.t)) * (1 - smooth(1.45, 2.2, m.t)) : kobEgri(k.t), da = (a - k.a) / dt; k.a = a;
-  const q = u.m.quaternion.copy(k.q); if (m) q.multiply(gq.setFromAxisAngle(YU, -m.s * TAU * smooth(.08, 2, m.t))); q.multiply(gq.setFromAxisAngle(gec.set(1, 0, 0), a)); u.yaw = u.m.rotation.y; u.pit = u.m.rotation.x; u.rol = u.m.rotation.z;
-  const f = u.hv ||= new V3(); gec.set(m ? m.s * .45 * Math.sin(Math.min(1, a) * 1.57) : 0, .06 * Math.sin(Math.min(1, a / 2) * 1.57), -1).applyQuaternion(k.q).normalize(); if (k.t <= dt * 1.5 && f.lengthSq() < .5) f.copy(gec); f.lerp(gec, 1 - Math.exp(-dt * 6)).normalize();
-  u.v += (k.v1 - u.v) * Math.min(1, dt * 2.6 * Math.sin(Math.min(a, 1.57))); u.guc += ((k.t > 1.2 ? 1.1 : .8) - u.guc) * Math.min(1, dt * 4); u.g = 1.3 * Math.min(1, a * 1.5); u.w = new V3(da, 0, 0).applyQuaternion(q); sars = Math.max(sars, .22 * Math.min(1, a));
+  const k = u.kob; k.t += dt; k.q.slerp(k.h, 1 - Math.exp(-dt * 3)); const m = k.mv; if (m) m.t += dt; const a = m ? (m.a0 + (1.62 - m.a0) * smooth(0, .6, m.t)) * (1 - smooth(1.85, 2.75, m.t)) : kobEgri(k.t), da = (a - k.a) / dt; k.a = a;
+  const q = u.m.quaternion.copy(k.q); if (m) q.multiply(gq.setFromAxisAngle(gec.set(0, 0, 1), -m.s * Math.PI * (smooth(.45, 1.55, m.t) + smooth(2.05, 2.95, m.t)))); q.multiply(gq.setFromAxisAngle(gec.set(1, 0, 0), a)); u.yaw = u.m.rotation.y; u.pit = u.m.rotation.x; u.rol = u.m.rotation.z;
+  const f = u.hv ||= new V3(); gec.set(m ? m.s * .28 * Math.sin(Math.min(1, a) * 1.57) : 0, m ? .62 * smooth(0, .4, m.t) * (1 - smooth(.75, 1.25, m.t)) - .30 * smooth(1.2, 1.6, m.t) * (1 - smooth(1.95, 2.5, m.t)) : .06 * Math.sin(Math.min(1, a / 2) * 1.57), -1).applyQuaternion(k.q).normalize(); if (k.t <= dt * 1.5 && f.lengthSq() < .5) f.copy(gec); f.lerp(gec, 1 - Math.exp(-dt * 6)).normalize();
+  u.v += (k.v1 - u.v) * Math.min(1, dt * 2.6 * Math.sin(Math.min(a, 1.57))); u.guc += ((m ? m.t > 1.7 ? 1.15 : m.t > .5 ? .15 : .9 : k.t > 1.2 ? 1.1 : .8) - u.guc) * Math.min(1, dt * 4); u.g = 1.3 * Math.min(1, a * 1.5); u.w = new V3(da, 0, 0).applyQuaternion(q); sars = Math.max(sars, .22 * Math.min(1, a));
   giris.x = giris.y = giris.d = 0; u.kum = [m ? m.s * .6 : 0, clamp(da * .5, -1, 1), m ? m.s : 0, 1];
   // kanat üstünde yoğuşan buhar
-  if (a > .35 && U.uEro.value > .5) for (let i = 0; i < 2; i++) if (Math.random() < dt * 75) { gec.set((Math.random() - .5) * 9, 1 + Math.random() * 1.5, (Math.random() - .3) * 5).applyQuaternion(q).add(u.p); duman.at(gec, gec2.copy(f).multiplyScalar(u.v * .8), .3 + Math.random() * .25, 1.6, 7, .95, .97, 1, .22 * Math.min(1, a)); }
-  fuzeSiyir(u); if (m ? m.t >= 2.3 : k.t >= KOB_SON) { u.kob = null; O.kobT = t + .8; if (ucusKip === 'kolay') u.hv = null; }
+  if (a > .35 && U.uEro.value > .5) for (let i = 0; i < (m ? 3 : 2); i++) if (Math.random() < dt * 75) { gec.set((Math.random() - .5) * 9, (m ? .5 : 1) + Math.random() * 1.5, (Math.random() - .3) * 5).applyQuaternion(q).add(u.p); duman.at(gec, gec2.copy(f).multiplyScalar(u.v * .8), .3 + Math.random() * .25, 1.6, 7, .95, .97, 1, (m ? .11 : .22) * Math.min(1, a)); }
+  fuzeSiyir(u); if (m ? m.t >= CAN_SON : k.t >= KOB_SON) { u.kob = null; O.kobT = t + .8; if (ucusKip === 'kolay') u.hv = null; }
 }
 function ucur(u, dt) {
   let x = tut('sag') - tut('sol'), y = tut('yukari') - tut('asagi'), d = tut('dumSag') - tut('dumSol');
@@ -264,15 +265,18 @@ function kamHedef(u, o) { if (u.kob && u.canli) return o.copy(u.kob.q); gec.copy
 function kamera(dt) {
   const u = oyuncu, oto = mod_ === 'menu' || mod_ === 'izle'; let fov = 58 + (u.v - 223) * .085; const y = u.yon(new V3()), dik = kam.aspect < 1; if (kamT < 0) { kamP.copy(u.p).addScaledVector(y, -20); kamT = 0; sinT = 0; kamQ.setFromRotationMatrix(bak.lookAt(kamP, u.p, gec.set(0, 1, 0))); }
   let yakin = 34;
+  if (O.uSin && ((O.uSin.t += dt) > 2.6 || !O.uSin.u.canli || !O.uSin.u.gorunur || O.sin || !u.canli)) { for (const q of fuzeler) if (q.h === O.uSin.u) q.m.scale.setScalar(1); O.uSin = null; if (!O.sin) document.body.classList.remove('sinema'); }
   if (oto && ((sinT -= dt) < 0)) { sinK = 5; sinT = 1e9; if (mod_ === 'izle') sinK = 0; kamT = 0; G.gec = false; }
   if (oto && sinK) { kamT += dt; const s = Math.sin(kamT * .25), y2 = new V3(y.x, 0, y.z).normalize(), sag = new V3(-y2.z, 0, y2.x); const [a, b, c, f] = [[0], [17 + s * 4, 3.5, 9, 50], [-13, -1.2 + s * 2, 21 - kamT, 55], [9 - Math.min(kamT, 14) * 1.2, 5.5, -17, 48], [-24, 7, 26, 46], [Math.sin(kamT * .16 + 2.3) * 21, 4.5 + Math.sin(kamT * .21) * 3, Math.cos(kamT * .16 + 2.3) * 21, 46]][sinK]; kamP.copy(u.p).addScaledVector(sag, a).addScaledVector(y2, -c); kamP.y += b; kamP.y = Math.max(kamP.y, 2.2, zemin(kamP.x, kamP.z) + 4); kam.position.copy(kamP); bak.lookAt(kamP, gec.copy(u.p).addScaledVector(y, sinK === 5 ? 0 : 9).add(gec2.set(0, sinK === 5 ? .3 : 1.4, 0)), gec2.set(Math.sin(u.rol) * -.18, 1, 0)); kam.quaternion.setFromRotationMatrix(bak); fov = f; yakin = 45; }
+  else if (O.uSin) { // online: başka bir oyuncu füzeden savruluyor, herkes onun yanından ağır çekimde izler
+    const r = O.uSin.u, t = O.uSin.t, sg = gec2.set(1, 0, 0).applyQuaternion(r.m.quaternion), ys = r.yon(new V3()); kamP.copy(r.p).addScaledVector(sg, 22).addScaledVector(ys, -16 + t * 7); kamP.y += 3; kamP.y = Math.max(kamP.y, 2.5, zemin(kamP.x, kamP.z) + 3); kam.position.copy(kamP); bak.lookAt(kamP, gec.copy(r.p).addScaledVector(ys, 4), YU); kam.quaternion.setFromRotationMatrix(bak); fov = 52; kam.fov = 52; yakin = 40; }
   else if (O.sin?.sn && u.canli) { // füze sahnesi: kamera yanda durur, füze kamerayla jetin arasından geçer
     const s = O.sin.sn; O.sinA += dt; const kk = dik ? 1.5 : 1; kamP.copy(u.p).addScaledVector(s.o, 21 * kk).addScaledVector(s.n, -(15 - Math.min(O.sinA, 5) * 1.6) * kk); kamP.y += 2.5; kamP.y = Math.max(kamP.y, 2.5, zemin(kamP.x, kamP.z) + 3); kam.position.copy(kamP); bak.lookAt(kamP, gec.copy(u.p).addScaledVector(s.o, 4).addScaledVector(s.n, 2), YU); kam.quaternion.setFromRotationMatrix(bak); kamQ.copy(nisQ && ucusKip === 'nisan' ? nisQ : u.kob ? u.kob.q : kamQ); fov = 52; kam.fov = 52; yakin = 40; }
   else if (!u.canli && !oto) { // kaza kamerası: enkazı izler, etrafında yavaşça döner
     if (!kamO) { kamO = u.p.clone(); O.kamT = 0; O.kamA = Math.atan2(kamP.x - kamO.x, kamP.z - kamO.z); O.kamY = 1.2 * (merkez(u.p.z) > u.p.x ? 1 : -1) * (Math.cos(u.yaw) >= 0 ? 1 : -1); } O.kamT += dt; kamH.copy(kamO); kamO.lerp(u.p, 1 - Math.exp(-dt * 9)); kamP.add(kamO).sub(kamH);
     const uz = (u.duser ? 34 : 50) * (dik ? 1.3 : 1), ka = O.kamA + O.kamY * (1 - Math.exp(-O.kamT * 1.8)) + O.kamT * .1; kamH.set(Math.sin(ka) * uz, u.duser ? 9 : 14, Math.cos(ka) * uz).add(kamO); kamP.lerp(kamH, 1 - Math.exp(-dt * 4)); kamP.y = Math.max(kamP.y, 3, yukseklik(kamP.x, kamP.z) + 5); kam.position.copy(kamP); bak.lookAt(kamP, kamO, YU); kamQ.slerp(gq.setFromRotationMatrix(bak), 1 - Math.exp(-dt * 9)); kam.quaternion.copy(kamQ); fov = 56; yakin = 60; }
   else if (kamTip === 2 && !oto) { kam.position.copy(gec.set(0, 1.55, -4.9).applyQuaternion(u.m.quaternion).add(u.p)); kam.quaternion.copy(u.m.quaternion); fov += 14; yakin = 3; }
-  else { const uz = (kamTip === 1 ? 27 : 17.5) * (dik ? 1.45 : 1), yk = (kamTip === 1 ? 6 : 3.9), ns = !oto && ucusKip === 'nisan' && nisQ; kamO = null; if (ns) kamQ.slerp(nisQ, 1 - Math.exp(-dt * 16)); else kamQ.slerp(kamHedef(u, gq), 1 - Math.exp(-dt * 5.2)); kamP.set(giris.x * -1.5 * (oto || ns ? 0 : 1), yk, uz + (u.v - 223) * .022).applyQuaternion(kamQ).add(u.p); kamP.y = Math.max(kamP.y, 1.8, zemin(kamP.x, kamP.z) + 2.5); kam.position.copy(kamP); kam.quaternion.copy(kamQ); kam.rotateX(-.075); yakin = uz + 15; }
+  else { O.canK = (O.canK || 0) + ((u.kob?.mv && u.canli ? 1 : 0) - (O.canK || 0)) * (1 - Math.exp(-dt * 3.2)); const uz = ((kamTip === 1 ? 27 : 17.5) + 13 * O.canK) * (dik ? 1.45 : 1), yk = (kamTip === 1 ? 6 : 3.9), ns = !oto && ucusKip === 'nisan' && nisQ; kamO = null; if (ns) kamQ.slerp(nisQ, 1 - Math.exp(-dt * 16)); else kamQ.slerp(kamHedef(u, gq), 1 - Math.exp(-dt * 5.2)); kamP.set(giris.x * -1.5 * (oto || ns ? 0 : 1), yk, uz + (u.v - 223) * .022).applyQuaternion(kamQ).add(u.p); kamP.y = Math.max(kamP.y, 1.8, zemin(kamP.x, kamP.z) + 2.5); kam.position.copy(kamP); kam.quaternion.copy(kamQ); kam.rotateX(-.075); yakin = uz + 15; }
   if (sars > .01 || u.guc > 1) { const k = sars * .9 + (u.guc > 1 ? .03 : 0); kam.position.x += (Math.random() - .5) * k; kam.position.y += (Math.random() - .5) * k; kam.rotateZ((Math.random() - .5) * k * .03); }
   fov += dik ? 14 : 0; const kay = mod_ === 'menu' && innerWidth > 900 ? .24 : 0; if (kay) kam.setViewOffset(innerWidth, innerHeight, -innerWidth * kay, 0, innerWidth, innerHeight); else if (kam.view) kam.clearViewOffset(); kam.fov += (fov - kam.fov) * (oto ? 1 : Math.min(1, dt * 4)); kam.updateProjectionMatrix(); G.u.uYakin.value = yakin;
 }
@@ -314,6 +318,7 @@ function agOlay(d) {
   if (d.y === 's' && sayi(d.d)) { const [x, y, z, yaw, pit, rol, v, guc, canli] = d.d, zz = z + Math.round((oyuncu.p.z - z) / L) * L; u.hp.set(x, y, zz); u.hy = yaw; u.hpit = pit; u.hr = rol; u.v = clamp(v, 0, 700); u.guc = clamp(guc, 0, 1.3); if (!u.gorunur || u.p.distanceTo(u.hp) > 350 || (canli && !u.canli)) { u.p.copy(u.hp); u.yaw = yaw; u.pit = pit; u.rol = rol; u.m.rotation.set(pit, yaw, rol); } u.canli = !!canli; u.gorunur = true; u.sonT = t; u.ates = d.d[9] > .5; }
   else if (d.y === 'vur' && String(d.h) === ag.id && t > O.korT) vurul(clamp(+d.n || 0, 0, 10), i);
   else if (d.y === 'fuze') { const h = String(d.h) === ag.id ? oyuncu : uzak.get(String(d.h)); if (h && u.gorunur) fuzeAt(u, h); }
+  else if (d.y === 'sin') { if (u.gorunur && u.canli && oyuncu.canli && !O.sin && !O.sinOldu && !O.bitti) { O.sinOldu = true; O.uSin = { u, t: 0 }; document.body.classList.add('sinema'); if (G) G.gec = false; for (const q of fuzeler) if (q.h === u) q.m.scale.setScalar(1.8); } }
   else if (d.y === 'fisek') { for (let n = 0; n < 8; n++) fisek.push({ p: u.p.clone(), v: u.yon(new V3()).multiplyScalar(u.v * .7).add(gec.set((n % 2 ? 1 : -1) * (14 + n * 5), -10, 0)), t: 0 }); for (const f of fuzeler) if (f.h === u && Math.random() < .85) f.h = fisek.at(-1); }
   else if (d.y === 'oldu') { if (u.canli && u.gorunur) dagit(u, u.p.y < Math.max(0, yukseklik(u.p.x, u.p.z)) + 12 ? zeminNormal(u.p) : null); u.canli = false; if (O.kilit === u) O.kilit = null; skorIsle(i, d.k); }
   else if (d.y === 'k') uzakEkle(i, d.k);
@@ -371,7 +376,7 @@ function dongu(s) {
 function duraklat(a) { if (mod_ === 'menu' || mod_ === 'izle' || (O.bitti && mod_ !== 'online')) return; dur = a && mod_ !== 'online'; durM = a; $('durdur').hidden = !a; if (a) { fareBirak(); $('devam').focus(); } else fareKilit(); ses.uyari(0, 0); }
 
 // Tuş atama: her eylemin iki yuvası var, fare düğmeleri Mouse0–4 adıyla tutulur
-const EYLEM = [['gaz', 'Gaz ver', 'KeyW'], ['yavas', 'Yavaşla', 'KeyS'], ['yakici', 'Art yakıcı', 'ShiftLeft', 'ShiftRight'], ['sol', 'Sola yat', 'KeyA', 'ArrowLeft'], ['sag', 'Sağa yat', 'KeyD', 'ArrowRight'], ['yukari', 'Burun yukarı', 'ArrowUp'], ['asagi', 'Burun aşağı', 'ArrowDown'], ['dumSol', 'Dümen sol', 'KeyQ'], ['dumSag', 'Dümen sağ', 'KeyE'], ['top', 'Top', 'Mouse0', 'Space'], ['fuze', 'Füze', 'Mouse2', 'KeyF'], ['fisek', 'Isı fişeği', 'KeyX', 'Mouse1'], ['kobra', 'Kobra (dümenle: savrul)', 'KeyV'], ['kamera', 'Kamera', 'KeyC'], ['bastan', 'Baştan başla', 'KeyR'], ['ses', 'Ses aç/kapat', 'KeyM'], ['gizle', 'Göstergeleri gizle', 'KeyH']];
+const EYLEM = [['gaz', 'Gaz ver', 'KeyW'], ['yavas', 'Yavaşla', 'KeyS'], ['yakici', 'Art yakıcı', 'ShiftLeft', 'ShiftRight'], ['sol', 'Sola yat', 'KeyA', 'ArrowLeft'], ['sag', 'Sağa yat', 'KeyD', 'ArrowRight'], ['yukari', 'Burun yukarı', 'ArrowUp'], ['asagi', 'Burun aşağı', 'ArrowDown'], ['dumSol', 'Dümen sol', 'KeyQ'], ['dumSag', 'Dümen sağ', 'KeyE'], ['top', 'Top', 'Mouse0', 'Space'], ['fuze', 'Füze', 'Mouse2', 'KeyF'], ['fisek', 'Isı fişeği', 'KeyX', 'Mouse1'], ['kobra', 'Kobra (dümenle: ters dön)', 'KeyV'], ['kamera', 'Kamera', 'KeyC'], ['bastan', 'Baştan başla', 'KeyR'], ['ses', 'Ses aç/kapat', 'KeyM'], ['gizle', 'Göstergeleri gizle', 'KeyH']];
 const TUS = {}, eylemBul = c => EYLEM.find(([k]) => TUS[k].includes(c))?.[0], tut = k => TUS[k].some(c => c && giris.tus[c]) ? 1 : 0; let tusSec = null, duzen = null;
 const tusVarsayilan = () => EYLEM.forEach(([k, , a, b]) => { TUS[k] = [a, b || '']; }); tusVarsayilan();
 try { const v = JSON.parse(kayit('tuslar') || 'null'); if (v) for (const [k] of EYLEM) if (Array.isArray(v[k])) TUS[k] = [0, 1].map(i => typeof v[k][i] === 'string' ? v[k][i] : ''); else TUS[k] = TUS[k].map(c => Object.values(v).flat().includes(c) ? '' : c); } catch (e) { }
