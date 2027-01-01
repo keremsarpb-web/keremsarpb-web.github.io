@@ -177,11 +177,11 @@ function maverick(u, yon) {
   if (!yon) { O.mvK = false; return; } if (O.mvK) return; if (!u.kob) kobraBas(); const k = u.kob; if (!k || k.mv || k.t > 1.5) return;
   O.mvK = true; k.mv = { t: 0, s: yon, a0: k.a, sag: new V3(1, 0, 0).applyQuaternion(k.h).multiplyScalar(yon) }; k.v1 = Math.max(88, k.v0 * .34); if (!O.canD) { O.canD = true; duyur('MAVERICK!', '', 1.2); }
 }
-// Savrulurken gelen füze: yolu jetin hemen yanından geçecek biçimde bükülür. Maçta ilk seferinde ağır çekim ve yan kamera; online modda herkesin ekranında, yine maçta bir kez.
+// Kobra ya da Maverick sırasında gelen füze: yolu jetin hemen yanından geçecek biçimde bükülür. Maçta ilk seferinde ağır çekim ve yan kamera; online modda herkesin ekranında, yine maçta bir kez.
 function fuzeSiyir(u) {
-  const m = u.kob?.mv; if (m?.f) for (const q of fuzeler) if (!q.bizden && q.h === u) q.h = null; if (!m || m.t > .6 || m.f) return; let f = null, en = 1300; for (const q of fuzeler) { if (q.bizden || q.h !== u || q.sn || q.bit) continue; const d = q.p.distanceTo(u.p); if (d < en) { en = d; f = q; } } if (!f) return;
-  const r = f.p.clone().sub(u.p), n = r.clone().normalize(), o = m.sag.clone().multiplyScalar(-1); o.addScaledVector(n, -o.dot(n)); if (o.lengthSq() < .09) o.copy(YU).addScaledVector(n, -n.y); o.normalize(); m.f = f;
-  for (const q of fuzeler) if (q !== f && !q.bizden && q.h === u) q.h = null; f.sn = { t: 0, T: Math.max(.4, 1.05 - m.t), r, n, o, uz: r.length() }; f.h = null;
+  const m = u.kob, mt = m ? m.mv?.t ?? m.t : 0; if (m?.f) for (const q of fuzeler) if (!q.bizden && q.h === u) q.h = null; if (!m || mt > 1.3 || m.f) return; let f = null, en = mt > .6 ? 420 : 1300; for (const q of fuzeler) { if (q.bizden || q.h !== u || q.sn || q.bit) continue; const d = q.p.distanceTo(u.p); if (d < en) { en = d; f = q; } } if (!f) return;
+  const r = f.p.clone().sub(u.p), n = r.clone().normalize(), o = (m.mv?.sag || gec2.set(u.kacY = -(u.kacY || 1), 0, 0).applyQuaternion(m.h)).clone().multiplyScalar(-1); o.addScaledVector(n, -o.dot(n)); if (o.lengthSq() < .09) o.copy(YU).addScaledVector(n, -n.y); o.normalize(); m.f = f;
+  for (const q of fuzeler) if (q !== f && !q.bizden && q.h === u) q.h = null; f.sn = { t: 0, T: Math.max(.4, 1.05 - mt), r, n, o, uz: r.length() }; f.h = null;
   if (!O.sin && !O.sinOldu) { O.sinOldu = true; O.sin = f; O.uSin = null; O.sinA = 0; f.m.scale.setScalar(1.8); document.body.classList.add('sinema'); if (G) G.gec = false; if (mod_ === 'online') ag.yolla({ y: 'sin' }); }
 }
 function fuzeGecis(f, dt) {
@@ -191,7 +191,7 @@ function fuzeGecis(f, dt) {
 }
 function sinemaBit() { if (O.sin) O.sin.m.scale.setScalar(1); O.sin = null; document.body.classList.remove('sinema'); if (G) G.gec = false; }
 // ağır çekim: füze ekranda hep aynı ağırlıkta geçsin diye oyun hızı uzaklığa göre ayarlanır
-function yavaslik() { const f = O.sin; if (!f?.sn) { if (O.uSin) { const t = O.uSin.t; return 1 - .86 * smooth(0, .3, t) * (1 - smooth(1.9, 2.6, t)); } return 1; } const s = f.sn, d = Math.abs(1 - s.t / s.T) * s.uz; return Math.min(1, Math.max(mod_ === 'online' ? .12 : 0, (30 + 620 * smooth(14, 230, d)) / (s.uz / s.T))); }
+function yavaslik() { if (O.sin && !fuzeler.includes(O.sin)) sinemaBit(); const f = O.sin; if (!f?.sn) { if (O.uSin) { const t = O.uSin.t; return 1 - .86 * smooth(0, .3, t) * (1 - smooth(1.9, 2.6, t)); } return 1; } const s = f.sn, d = Math.abs(1 - s.t / s.T) * s.uz; return Math.min(1, Math.max(mod_ === 'online' ? .12 : 0, (30 + 620 * smooth(14, 230, d)) / (s.uz / s.T))); }
 // Gövdenin ağırlığı var: açılar hedefe yay gibi gider, geç kalır, aşar ve geri sallanır.
 function kobraUcus(u, dt) {
   const k = u.kob; k.t += dt; k.q.slerp(k.h, 1 - Math.exp(-dt * 3)); const m = k.mv; if (m) { m.t += dt; m.f0 ??= 0; m.vf ??= 0; } k.va ??= 0; const v0 = k.va;
